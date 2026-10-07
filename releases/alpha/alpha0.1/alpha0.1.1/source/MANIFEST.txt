@@ -1,0 +1,15 @@
+# alpha0.1.1 file manifest
+# path<TAB>size<TAB>crc32
+installer/RELEASE_NOTES.txt	1052	A66541B1
+installer/install.exe	945625	36219127
+installer/payload/bin/border_task.exe	1034954	07E6A4B6
+installer/payload/src/core/main.cpp	13845	E0AD929F
+installer/payload/src/core/version.h	2643	6CC289E8
+installer/payload/src/game/game.cpp	4476	E9D0E54C
+installer/payload/src/game/game.h	1368	209BAE64
+source/TECHNICAL_NOTES.txt	1644	1C6E0805
+source/VERSION.txt	207	880924E6
+source/src/core/main.cpp	13845	E0AD929F
+source/src/core/version.h	2643	6CC289E8
+source/src/game/game.cpp	4476	E9D0E54C
+source/src/game/game.h	1368	209BAE64

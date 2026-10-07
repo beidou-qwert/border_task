@@ -1,0 +1,8 @@
+version=alpha0.1.1
+stage=alpha
+core=alpha0.1
+kind=incr
+patch=1
+built=2026-09-19 16:03:21
+compiler=g++ (MSYS2 MinGW-w64)
+note=新增 R 键回到出生点；启动时显示操作说明；修正版本号显示

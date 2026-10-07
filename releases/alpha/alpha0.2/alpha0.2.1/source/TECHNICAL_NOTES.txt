@@ -1,0 +1,44 @@
+alpha0.2.1
+2026-09-26
+
+版本信息
+• 核心版本：alpha0.2（联机兼容判定唯一依据：同核心可联机，跨核心拒绝）
+• 版本类型：增量（仅含相对核心变化的文件）
+• 构建时间：2026-09-26 20:44:41
+• 编译器：g++ (MSYS2 MinGW-w64)
+• 目标平台：Windows x64，静态链接，零第三方 DLL
+
+目录结构
+• installer/  玩家向：install.exe + RELEASE_NOTES.txt + payload/
+• source/     技术向：src/ + docs/ + build.bat + VERSION/TECHNICAL_NOTES/MANIFEST
+• payload/    安装程序写入核心的文件树（目录结构 = 核心内的结构）
+
+文件变更
+• 相对核心 alpha0.2 发生变化的文件，安装后覆盖到核心：
+•   source/build/border_task.exe             1105242 B   crc32=4D0587D8
+•   source/build/build.bat                      2029 B   crc32=77B24FE9
+•   source/src/core/main.cpp                   19254 B   crc32=342CF7DA
+•   source/src/core/version.h                   3268 B   crc32=76FFDBE9
+•   source/src/render/font.cpp                 14939 B   crc32=7576FE9E
+•   source/src/render/font.h                    3828 B   crc32=83E4F0FB
+•   source/src/render/ui_renderer.cpp          15224 B   crc32=CE363F93
+•   source/src/render/ui_renderer.h             4101 B   crc32=84A1A55C
+•   source/src/render/uigfx.cpp                 6220 B   crc32=E4BEA094
+•   source/src/render/uigfx.h                   1246 B   crc32=4F5DB7DA
+•   source/src/ui/shell.cpp                    17841 B   crc32=07243C73
+•   source/src/ui/shell.h                       4748 B   crc32=BF875FF4
+• 安装载荷（payload）合计 11 个文件
+• installer/install.exe  939289 B   crc32=53BE5595
+
+校验信息
+• installer/payload/bin/border_task.exe
+    size   = 1105242 bytes
+    crc32  = 4D0587D8
+    sha256 = d2fad6ff00452c519252512dc72600f89958b0750dfab81772a811d32f2bda01
+• 全部文件的大小与 CRC32 见 source/MANIFEST.txt
+
+运行 / 安装方式
+• 本版本是增量，先安装到核心再运行
+• 玩家：双击 installer\install.exe（自动检测本机核心）
+• 开发者：python tools/release/release.py install 0 2 1
+• 安装前自动把被覆盖的原文件备份到版本目录 _backup/，可原样回滚

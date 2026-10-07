@@ -1,0 +1,7 @@
+version=alpha0.2.1
+stage=alpha
+core=alpha0.2
+kind=incr
+patch=1
+built=2026-09-26 20:44:41
+compiler=g++ (MSYS2 MinGW-w64)

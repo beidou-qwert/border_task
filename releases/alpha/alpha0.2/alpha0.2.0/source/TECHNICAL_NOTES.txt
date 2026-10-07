@@ -1,0 +1,37 @@
+alpha0.2.0
+2026-09-22
+
+版本信息
+• 核心版本：alpha0.2（联机兼容判定唯一依据：同核心可联机，跨核心拒绝）
+• 版本类型：核心（完整源码 + 可运行应用）
+• 构建时间：2026-09-22 13:41:09
+• 编译器：g++ (MSYS2 MinGW-w64)
+• 目标平台：Windows x64，静态链接，零第三方 DLL
+• 已应用增量：alpha0.2.1、alpha0.2.2
+
+目录结构
+• installer/  玩家向：install.exe + RELEASE_NOTES.txt + payload/
+• source/     技术向：src/ + docs/ + build.bat + VERSION/TECHNICAL_NOTES/MANIFEST
+• payload/    安装程序写入核心的文件树（目录结构 = 核心内的结构）
+
+文件变更
+• 完整工程，是核心 alpha0.2 的唯一事实基准
+• source/src/      47 个文件
+• source/docs/      3 个文件
+• source/build.bat
+• source/PATCHES.txt（已应用增量登记）
+• 安装载荷（payload）合计 61 个文件
+• installer/install.exe  939289 B   crc32=53BE5595
+
+校验信息
+• installer/payload/bin/border_task.exe
+    size   = 1275560 bytes
+    crc32  = FDECE912
+    sha256 = 5cf55fd16f7748ce62f0caa821c55d6f9e477c2a2b55572490f3882c64cee77d
+• 全部文件的大小与 CRC32 见 source/MANIFEST.txt
+
+运行 / 安装方式
+• installer\install.exe  —— 双击安装（本机没有核心时会新建一份）
+• 核心里 bin\border_task.exe  —— 正常启动
+• 核心里 bin\border_task.exe --autotest 8  —— 自测（脚本化输入，逐秒打印状态）
+• 核心里 bin\border_task.exe --uitest  —— 走一遍主菜单 / 设置页并导出验证帧

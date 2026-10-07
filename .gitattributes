@@ -1,0 +1,71 @@
+# ============================================================
+#  border_task 行尾 / 二进制归一化规则
+#
+#  为什么需要它：本机 core.autocrlf=true，git 靠「文件里有没有 NUL」
+#  来自动判断文本还是二进制。模型 .bin、贴图、DLL 这类东西一旦被判成
+#  文本并被行尾转换，文件就永久损坏了（而且提交后极难察觉）。
+#  这里显式声明一遍，换机器 / 换配置也不会翻车。
+#
+#  注意：本文件只影响「之后的检出与提交」，不会重写已有历史。
+# ============================================================
+
+# ---------- 默认：git 自动判断，文本按 LF 存进仓库 ----------
+* text=auto
+
+# ---------- Windows 脚本：检出必须是 CRLF ----------
+# cmd.exe 对 LF 行尾的 .bat 处理不可靠（goto/label 会错乱）
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+
+# ---------- 明确的文本：统一 LF，避免无意义的整文件 diff ----------
+*.c     text eol=lf
+*.cc    text eol=lf
+*.cpp   text eol=lf
+*.h     text eol=lf
+*.hpp   text eol=lf
+*.py    text eol=lf
+*.md    text eol=lf
+*.txt   text eol=lf
+*.json  text eol=lf
+*.gltf  text eol=lf
+*.gitignore    text eol=lf
+*.gitattributes text eol=lf
+
+# ---------- 二进制：禁止任何转换、禁止 diff ----------
+# 构建产物
+*.exe   binary
+*.dll   binary
+*.lib   binary
+*.a     binary
+*.pdb   binary
+*.obj   binary
+*.o     binary
+# 资产
+*.bin   binary
+*.tpk   binary
+# 模型材质文件。注意：*.obj 已在上方「构建产物」组里声明为 binary
+# （那个 *.obj 是 MSVC 目标文件；这里顺带把模型 .obj 一并罩住）。
+*.mtl   binary
+*.jpg   binary
+*.jpeg  binary
+*.png   binary
+*.tga   binary
+*.bmp   binary
+*.exr   binary
+*.hdr   binary
+*.ktx   binary
+*.wav   binary
+*.ogg   binary
+*.mp3   binary
+# 文档 / 归档
+*.docx  binary
+*.xlsx  binary
+*.pdf   binary
+*.zip   binary
+*.7z    binary
+*.rar   binary
+
+# ---------- 语言统计：别让发布包副本和第三方库污染代码占比 ----------
+releases/**/installer/payload/**  linguist-vendored
+releases/**/source/**             linguist-vendored
+third_party/**                    linguist-vendored

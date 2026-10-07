@@ -1,0 +1,29 @@
+# alpha0.2.1 file manifest
+# path<TAB>size<TAB>crc32
+installer/RELEASE_NOTES.txt	1430	5A0CBD28
+installer/install.exe	945625	36219127
+installer/payload/bin/border_task.exe	1105242	4D0587D8
+installer/payload/src/core/main.cpp	19254	342CF7DA
+installer/payload/src/core/version.h	3268	76FFDBE9
+installer/payload/src/render/font.cpp	14939	7576FE9E
+installer/payload/src/render/font.h	3828	83E4F0FB
+installer/payload/src/render/ui_renderer.cpp	15224	CE363F93
+installer/payload/src/render/ui_renderer.h	4101	84A1A55C
+installer/payload/src/render/uigfx.cpp	6220	E4BEA094
+installer/payload/src/render/uigfx.h	1246	4F5DB7DA
+installer/payload/src/ui/shell.cpp	17841	07243C73
+installer/payload/src/ui/shell.h	4748	BF875FF4
+source/TECHNICAL_NOTES.txt	2237	A37A475D
+source/VERSION.txt	120	A843D7C2
+source/build/border_task.exe	1105242	4D0587D8
+source/build/build.bat	2029	77B24FE9
+source/src/core/main.cpp	19254	342CF7DA
+source/src/core/version.h	3268	76FFDBE9
+source/src/render/font.cpp	14939	7576FE9E
+source/src/render/font.h	3828	83E4F0FB
+source/src/render/ui_renderer.cpp	15224	CE363F93
+source/src/render/ui_renderer.h	4101	84A1A55C
+source/src/render/uigfx.cpp	6220	E4BEA094
+source/src/render/uigfx.h	1246	4F5DB7DA
+source/src/ui/shell.cpp	17841	07243C73
+source/src/ui/shell.h	4748	BF875FF4

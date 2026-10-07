@@ -1,0 +1,8 @@
+version=alpha0.2.0
+stage=alpha
+core=alpha0.2
+kind=core
+patch=0
+built=2026-09-22 13:41:09
+compiler=g++ (MSYS2 MinGW-w64)
+note=主界面来了：启动先进菜单，能调亮度和音量，点哪儿都有清脆的响应

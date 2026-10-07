@@ -1,0 +1,58 @@
+alpha0.2.2
+2026-10-03
+
+版本信息
+• 核心版本：alpha0.2（联机兼容判定唯一依据：同核心可联机，跨核心拒绝）
+• 版本类型：增量（仅含相对核心变化的文件）
+• 构建时间：2026-10-03 18:49:32
+• 编译器：g++ (MSYS2 MinGW-w64)
+• 目标平台：Windows x64
+• 运行期依赖：随包分发 7 个 DLL 到 bin/（libassimp-6.dll、libbz2-1.dll、libgcc_s_seh-1.dll、libminizip-1.dll、libstdc++-6.dll、libwinpthread-1.dll、zlib1.dll）；玩家无需自行安装运行库
+
+目录结构
+• installer/  玩家向：install.exe + RELEASE_NOTES.txt + payload/
+• source/     技术向：src/ + docs/ + build.bat + VERSION/TECHNICAL_NOTES/MANIFEST
+• payload/    安装程序写入核心的文件树（目录结构 = 核心内的结构）
+
+文件变更
+• 相对核心 alpha0.2 发生变化的文件，安装后覆盖到核心：
+•   source/assets/normalized/models/rock_face_02/rock_face_02.bin   879688 B   crc32=CE7474E6
+•   source/assets/normalized/models/rock_face_02/rock_face_02.gltf     7757 B   crc32=4FA26ED4
+•   source/build/border_task.exe             1275560 B   crc32=FDECE912
+•   source/build/build.bat                      3226 B   crc32=54300F08
+•   source/docs/游戏设计文档.md                      10857 B   crc32=73C910E7
+•   source/docs/版本发布规范.md                      11789 B   crc32=D166C6E8
+•   source/docs/网站与分发规划.md                      9761 B   crc32=1144ED59
+•   source/src/core/main.cpp                   19346 B   crc32=186F39C7
+•   source/src/core/math3d.h                    4909 B   crc32=4BEDFD64
+•   source/src/core/paths.cpp                   4265 B   crc32=E6F82A8D
+•   source/src/core/paths.h                     1593 B   crc32=EC955984
+•   source/src/core/version.h                   3268 B   crc32=9BA0D36B
+•   source/src/game/game.cpp                    9430 B   crc32=B6BCB126
+•   source/src/game/game.h                      2492 B   crc32=87DB1695
+•   source/src/render/gl_api.h                  8059 B   crc32=9674AEBD
+•   source/src/render/mesh.cpp                  9893 B   crc32=161096DB
+•   source/src/render/mesh.h                    2462 B   crc32=05E6A8D0
+•   source/src/render/renderer.cpp             10829 B   crc32=B8E2FFCD
+•   source/src/render/renderer.h                2559 B   crc32=8331D912
+•   source/src/render/texture.cpp               4158 B   crc32=8E62A38A
+•   source/src/render/texture.h                 1473 B   crc32=18F6C2F9
+•   source/src/resource/image_loader.cpp        3917 B   crc32=E2F0D28A
+•   source/src/resource/image_loader.h          1061 B   crc32=E0C7C1C5
+•   source/src/resource/model_loader.cpp        7738 B   crc32=2C537817
+•   source/src/resource/model_loader.h          1894 B   crc32=A9C87DDE
+• 安装载荷（payload）合计 31 个文件
+• installer/install.exe  939289 B   crc32=53BE5595
+
+校验信息
+• installer/payload/bin/border_task.exe
+    size   = 1275560 bytes
+    crc32  = FDECE912
+    sha256 = 5cf55fd16f7748ce62f0caa821c55d6f9e477c2a2b55572490f3882c64cee77d
+• 全部文件的大小与 CRC32 见 source/MANIFEST.txt
+
+运行 / 安装方式
+• 本版本是增量，先安装到核心再运行
+• 玩家：双击 installer\install.exe（自动检测本机核心）
+• 开发者：python tools/release/release.py install 0 2 2
+• 安装前自动把被覆盖的原文件备份到版本目录 _backup/，可原样回滚

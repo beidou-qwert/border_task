@@ -1,0 +1,55 @@
+# ============================================================
+#  border_task 版本控制忽略规则
+#  原则：源码 / 脚本 / 文档入库；一切「可从源码重新生成」的
+#        二进制产物排除。发布包里的文本元数据仍然入库，
+#        方便追溯每个版本发了什么。
+# ============================================================
+
+# ---------- 构建产物 ----------
+build/*.exe
+build/*.obj
+build/*.o
+build/*.log
+build/_*
+# 运行期 DLL 来自 MSYS2（pacman 装的 assimp 链 + MinGW 运行时），
+# 由 build.bat 自动拷贝，不进仓库（7 个合计约 13 MB）。
+build/*.dll
+
+# ---------- 发布包里的二进制 ----------
+# 文本类元数据（VERSION.txt / RELEASE_NOTES.txt / TECHNICAL_NOTES.txt /
+# MANIFEST.txt / PATCHES.txt）保留入库，只排掉可重编译的产物。
+releases/**/*.exe
+releases/**/*.dll
+releases/**/*.lib
+releases/**/*.pdb
+releases/**/*.log
+releases/**/_backup/
+
+# ---------- 发布包里的「生成副本」----------
+# installer/payload/ 与 source/src、source/docs 都是 release.py 从工作区
+# 拷贝出来的，内容与当时的 src/ 逐字节相同。git 历史本身就能还原任意
+# 版本，再存一份纯属重复，故排除。
+# 人工撰写的元数据仍然入库：RELEASE_NOTES / TECHNICAL_NOTES /
+# VERSION / MANIFEST / PATCHES。
+releases/**/installer/payload/
+releases/**/source/src/
+releases/**/source/docs/
+releases/**/source/build/
+releases/**/source/assets/
+
+# ---------- 自测截图（随时可用 --autotest / --uitest 重新导出）----------
+docs/shots/
+
+# ---------- Python ----------
+# release.py 运行一次就会生成字节码缓存，不入库
+__pycache__/
+*.pyc
+*.pyo
+
+# ---------- 编辑器 / 系统 ----------
+*.swp
+*.swo
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

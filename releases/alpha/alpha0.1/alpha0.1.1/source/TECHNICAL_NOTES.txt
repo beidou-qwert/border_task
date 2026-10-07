@@ -1,0 +1,36 @@
+alpha0.1.1
+2026-09-19
+
+版本信息
+• 核心版本：alpha0.1（联机兼容判定唯一依据：同核心可联机，跨核心拒绝）
+• 版本类型：增量（仅含相对核心变化的文件）
+• 构建时间：2026-09-19 16:03:21
+• 编译器：g++ (MSYS2 MinGW-w64)
+• 目标平台：Windows x64，静态链接，零第三方 DLL
+
+目录结构
+• installer/  玩家向：install.exe + RELEASE_NOTES.txt + payload/
+• source/     技术向：src/ + docs/ + build.bat + VERSION/TECHNICAL_NOTES/MANIFEST
+• payload/    安装程序写入核心的文件树（目录结构 = 核心内的结构）
+
+文件变更
+• 相对核心 alpha0.1 发生变化的文件，安装后覆盖到核心：
+•   source/src/core/main.cpp                   13845 B   crc32=E0AD929F
+•   source/src/core/version.h                   2643 B   crc32=6CC289E8
+•   source/src/game/game.cpp                    4476 B   crc32=E9D0E54C
+•   source/src/game/game.h                      1368 B   crc32=209BAE64
+• 安装载荷（payload）合计 5 个文件
+• installer/install.exe  939289 B   crc32=A99EA8CB
+
+校验信息
+• installer/payload/bin/border_task.exe
+    size   = 1034954 bytes
+    crc32  = 07E6A4B6
+    sha256 = 5d1602bc321298dc7a39a39645bc673a7bddbbfcc65d419774fc7aa838787603
+• 全部文件的大小与 CRC32 见 source/MANIFEST.txt
+
+运行 / 安装方式
+• 本版本是增量，先安装到核心再运行
+• 玩家：双击 installer\install.exe（自动检测本机核心）
+• 开发者：python tools/release/release.py install 0 1 1
+• 安装前自动把被覆盖的原文件备份到版本目录 _backup/，可原样回滚
