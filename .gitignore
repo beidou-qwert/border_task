@@ -14,6 +14,10 @@ build/_*
 # 运行期 DLL 来自 MSYS2（pacman 装的 assimp 链 + MinGW 运行时），
 # 由 build.bat 自动拷贝，不进仓库（7 个合计约 13 MB）。
 build/*.dll
+# build/ 的整体副本（曾出现过一份 exe + 7 DLL 的克隆，属于冗余）
+bin/
+# 自测截图默认落在 cwd/shots（--uitest 不传 --shotdir 时即 build/shots）
+shots/
 
 # ---------- 发布包里的二进制 ----------
 # 文本类元数据（VERSION.txt / RELEASE_NOTES.txt / TECHNICAL_NOTES.txt /
