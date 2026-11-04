@@ -1,6 +1,7 @@
 // ============================================================================
-//  world.h — 关卡/场景
-//  Alpha 0.1.x：一个硬编码的测试竞技场，用于验证移动与敌人行为。
+//  world.h — 场地边界 / 出生点
+//  alpha0.2.3 起：本文件只定义「四周外墙碰撞 + 出生点」，
+//  场景视觉（厂房、货箱、机械）由 Game::loadProps() 用 Kenney 工厂套件摆放。
 //  后续阶段改由资源包（自研 .TPK 格式）加载地图数据。
 // ============================================================================
 #pragma once
@@ -33,7 +34,7 @@ private:
     std::vector<Vec3>      m_enemySpawns;
     Vec3  m_playerSpawn = Vec3(0.0f, 0.0f, 12.0f);
     float m_groundHalf  = 22.0f;
-    const char *m_name  = "alpha-0.1 test arena";
+    const char *m_name  = "alpha-0.2 factory yard";
 };
 
 } // namespace bt

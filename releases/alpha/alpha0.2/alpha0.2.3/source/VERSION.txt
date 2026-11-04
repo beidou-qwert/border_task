@@ -1,0 +1,8 @@
+version=alpha0.2.3
+stage=alpha
+core=alpha0.2
+kind=incr
+patch=3
+built=2026-11-04 17:17:25
+compiler=g++ (MSYS2 MinGW-w64)
+note=训练场变成了一座真正的工厂

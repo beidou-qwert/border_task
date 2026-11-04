@@ -1,0 +1,75 @@
+alpha0.2.3
+2026-11-04
+
+版本信息
+• 核心版本：alpha0.2（联机兼容判定唯一依据：同核心可联机，跨核心拒绝）
+• 版本类型：增量（仅含相对核心变化的文件）
+• 构建时间：2026-11-04 17:17:25
+• 编译器：g++ (MSYS2 MinGW-w64)
+• 目标平台：Windows x64
+• 运行期依赖：无（纯静态链接，不依赖第三方 DLL）
+
+目录结构
+• installer/  玩家向：install.exe + RELEASE_NOTES.txt + payload/
+• source/     技术向：src/ + docs/ + build.bat + VERSION/TECHNICAL_NOTES/MANIFEST
+• payload/    安装程序写入核心的文件树（目录结构 = 核心内的结构）
+
+文件变更
+• 相对核心 alpha0.2 发生变化的文件，安装后覆盖到核心：
+•   source/assets/normalized/models/kenney_factory/Textures/colormap.png    11813 B   crc32=7D399039
+•   source/assets/normalized/models/kenney_factory/box-large.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/box-large.obj     5339 B   crc32=0ADE4653
+•   source/assets/normalized/models/kenney_factory/box-long.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/box-long.obj     5380 B   crc32=ACFC5617
+•   source/assets/normalized/models/kenney_factory/box-small.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/box-small.obj     5479 B   crc32=0DEF08C8
+•   source/assets/normalized/models/kenney_factory/conveyor-long.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/conveyor-long.obj    16734 B   crc32=C7D8293A
+•   source/assets/normalized/models/kenney_factory/conveyor.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/conveyor.obj    16735 B   crc32=9DA28F09
+•   source/assets/normalized/models/kenney_factory/crane.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/crane.obj    41940 B   crc32=94F1E823
+•   source/assets/normalized/models/kenney_factory/floor-large.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/floor-large.obj      346 B   crc32=C7519BBA
+•   source/assets/normalized/models/kenney_factory/hopper-square.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/hopper-square.obj     8316 B   crc32=2EEF4F9E
+•   source/assets/normalized/models/kenney_factory/machine-fortified.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/machine-fortified.obj    28787 B   crc32=1876F7E7
+•   source/assets/normalized/models/kenney_factory/machine.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/machine.obj    23938 B   crc32=5862D835
+•   source/assets/normalized/models/kenney_factory/pipe-large.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/pipe-large.obj    22409 B   crc32=B57A67DD
+•   source/assets/normalized/models/kenney_factory/screen-flat.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/screen-flat.obj     9751 B   crc32=7CE2DB8A
+•   source/assets/normalized/models/kenney_factory/structure-corner-inner.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/structure-corner-inner.obj     4429 B   crc32=BAC26814
+•   source/assets/normalized/models/kenney_factory/structure-doorway-wide.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/structure-doorway-wide.obj     3534 B   crc32=275FE2C1
+•   source/assets/normalized/models/kenney_factory/structure-wall.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/structure-wall.obj     2517 B   crc32=B34C6A18
+•   source/assets/normalized/models/kenney_factory/structure-window-wide.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/structure-window-wide.obj    23485 B   crc32=627AA3E4
+•   source/assets/normalized/models/kenney_factory/top-large.mtl       98 B   crc32=83E24F61
+•   source/assets/normalized/models/kenney_factory/top-large.obj      340 B   crc32=AB7B9722
+•   source/build/border_task.exe             1278910 B   crc32=3DB4D023
+•   source/docs/开发变更记录.md                       6925 B   crc32=92E53D1F
+•   source/src/core/version.h                   3268 B   crc32=677754AE
+•   source/src/game/game.cpp                   15149 B   crc32=835089BA
+•   source/src/game/game.h                      3085 B   crc32=24619E00
+•   source/src/game/world.cpp                   1973 B   crc32=3A926369
+•   source/src/game/world.h                     1348 B   crc32=0E585918
+• 安装载荷（payload）合计 42 个文件
+• installer/install.exe  945625 B   crc32=36219127
+
+校验信息
+• installer/payload/bin/border_task.exe
+    size   = 1278910 bytes
+    crc32  = 3DB4D023
+    sha256 = 4e3a255813a8028f51742c68ccbf96f5359ca508d70cce037c1d64181e133c3b
+• 全部文件的大小与 CRC32 见 source/MANIFEST.txt
+
+运行 / 安装方式
+• 本版本是增量，先安装到核心再运行
+• 玩家：双击 installer\install.exe（自动检测本机核心）
+• 开发者：python tools/release/release.py install 0 2 3
+• 安装前自动把被覆盖的原文件备份到版本目录 _backup/，可原样回滚

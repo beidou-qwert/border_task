@@ -42,7 +42,7 @@ bool Game::init() {
 
     {
         const Vec3 p = m_world.playerSpawn();
-        BT_INFO("world '%s' ready: %d static boxes, %d enemies, %d props (%d tris)",
+        BT_INFO("world '%s' ready: %d collision box(es), %d enemies, %d props (%d tris)",
                 m_world.name(), m_physics.boxCount(), static_cast<int>(m_enemies.size()),
                 propCount(), propTriangles());
         BT_INFO("player spawn: (%.2f, %.2f, %.2f)", p.x, p.y, p.z);
@@ -51,31 +51,32 @@ bool Game::init() {
 }
 
 // ---------------------------------------------------------------------------
-//  导入模型：把 assets/normalized 下归一化过的模型装进显存并在场景里摆放
+//  模型资产载入 / 摆放
+//  工厂套件每个 OBJ 都是「1 单位 = 1 米」的模块件，共享一张 colormap.png。
 // ---------------------------------------------------------------------------
-bool Game::loadProps() {
-    // 资源根以 EXE 位置为锚点解析，双击运行 / 从 build 目录运行都能找到
-    const std::string modelPath =
-        paths::resolveAsset("normalized/models/rock_face_02/rock_face_02.gltf");
-
-    Model model;
-    if (!loadModel(modelPath, model)) {
-        BT_WARN("props: rock_face_02 not loaded; scene renders without imported models");
-        return false;
+int Game::addModelAsset(const std::string &relativePath) {
+    for (size_t i = 0; i < m_models.size(); ++i) {
+        if (m_models[i].name == relativePath) return static_cast<int>(i);
     }
 
+    // 资源根以 EXE 位置为锚点解析，双击运行 / 从 build 目录运行都能找到
+    const std::string fullPath = paths::resolveAsset(relativePath);
+
+    Model model;
+    if (!loadModel(fullPath, model)) return -1;
+
     ModelAsset asset;
-    asset.name = modelPath;
+    asset.name = relativePath;
     asset.tint = model.baseColor;
     asset.localMin = model.boundsMin;
     asset.localMax = model.boundsMax;
 
     if (!asset.mesh.upload(model.vertices, model.indices)) {
-        BT_ERR("props: mesh upload failed");
-        return false;
+        BT_ERR("props: mesh upload failed: %s", relativePath.c_str());
+        return -1;
     }
 
-    // 漫反射贴图：模型引用了且文件在场就用真图，否则用程序化石纹兜底
+    // 漫反射贴图：套件共用 Textures/colormap.png；缺图时用程序化石纹兜底
     if (!model.diffuseTexture.empty()) {
         ImageData img;
         if (loadImage(model.diffuseTexture, img))
@@ -86,30 +87,30 @@ bool Game::loadProps() {
         asset.tint = Vec3(1.0f, 1.0f, 1.0f);   // 兜底贴图自带明暗，不再叠材质底色
     }
 
-    // 摆放规则：把模型「底面中心」对齐到 (x, 0, z)，再绕 Y 轴旋转、等比缩放
-    const Vec3 c = model.center();
-    const Mat4 pivot = Mat4::translation(Vec3(-c.x, -model.boundsMin.y, -c.z));
-
-    struct Placement { float x, z, yawDeg, scale; };
-    const Placement placements[3] = {
-        {  7.0f,  4.0f,  25.0f, 0.85f },
-        {  0.0f, -9.0f, 190.0f, 1.00f },
-        { 15.0f, -7.0f, 300.0f, 1.15f },
-    };
-
     m_models.push_back(std::move(asset));
-    const int assetIndex = static_cast<int>(m_models.size()) - 1;
+    return static_cast<int>(m_models.size()) - 1;
+}
+
+int Game::placeProp(int assetIndex, const Vec3 &feet, float yawDeg,
+                    const Vec3 &scale, bool solid) {
+    if (assetIndex < 0 || assetIndex >= static_cast<int>(m_models.size())) return -1;
+
+    const ModelAsset &asset = m_models[static_cast<size_t>(assetIndex)];
+    const Mat4 pivot = Mat4::translation(
+        Vec3(-(asset.localMin.x + asset.localMax.x) * 0.5f,
+             -asset.localMin.y,
+             -(asset.localMin.z + asset.localMax.z) * 0.5f));
 
     const float kDeg2Rad = 3.14159265358979f / 180.0f;
-    int collisionBoxes = 0;
-    for (const Placement &p : placements) {
-        PropInstance inst;
-        inst.asset = assetIndex;
-        inst.model = Mat4::translation(Vec3(p.x, 0.0f, p.z)) *
-                     Mat4::rotationY(p.yawDeg * kDeg2Rad) *
-                     Mat4::scaling(p.scale) * pivot;
-        m_props.push_back(inst);
 
+    PropInstance inst;
+    inst.asset = assetIndex;
+    inst.model = Mat4::translation(feet) *
+                 Mat4::rotationY(yawDeg * kDeg2Rad) *
+                 Mat4::scaling(scale) * pivot;
+    m_props.push_back(inst);
+
+    if (solid) {
         // 碰撞：把局部包围盒 8 个角变换到世界空间再取 min/max。
         // 旋转后 AABB 会略微放大（轴对齐盒子包住斜置模型），Alpha 阶段可接受；
         // 最终物理交给 Bullet 时会换成凸包/网格碰撞。
@@ -128,11 +129,132 @@ bool Game::loadProps() {
             wmax.z = std::max(wmax.z, w.z);
         }
         m_physics.addBoxMinMax(wmin, wmax);
-        ++collisionBoxes;
     }
 
+    return static_cast<int>(m_props.size()) - 1;
+}
+
+// ---------------------------------------------------------------------------
+//  场景装配：Kenney 工厂套件搭出的训练场
+//
+//  布局（Y 轴向上，1 单位 = 1 米）：
+//    · 四周外墙：structure-wall 以 2 米跨度环绕场地，替代原来的灰色方块墙
+//    · 中庭厂房：12m × 8m，南面留 2m 宽门洞，北面开两扇高窗
+//    · 厂房内：机床、传送带、料斗、货箱、屏幕
+//    · 场地外：吊机、传送带、货箱、管道
+//
+//  旧的 rock_face_02 石头道具已弃用（不再载入），资产仍保留在磁盘，待资源管线统一清理。
+// ---------------------------------------------------------------------------
+bool Game::loadProps() {
+    const std::string dir = "normalized/models/kenney_factory/";
+    auto asset = [&](const char *name) {
+        return addModelAsset(dir + name + ".obj");
+    };
+
+    const int wall        = asset("structure-wall");
+    const int doorway     = asset("structure-doorway-wide");
+    const int windowWide  = asset("structure-window-wide");
+    const int floorTile   = asset("floor-large");
+    const int roofTile    = asset("top-large");
+    const int crateBig    = asset("box-large");
+    const int crateSmall  = asset("box-small");
+    const int crateLong   = asset("box-long");
+    const int machine     = asset("machine");
+    const int machineFort = asset("machine-fortified");
+    const int conveyor    = asset("conveyor");
+    const int conveyorLong= asset("conveyor-long");
+    const int crane       = asset("crane");
+    const int hopper      = asset("hopper-square");
+    const int screen      = asset("screen-flat");
+    const int pipe        = asset("pipe-large");
+
+    if (wall < 0) {
+        BT_ERR("props: factory kit missing (%sstructure-wall.obj)", dir.c_str());
+        return false;
+    }
+
+    const Vec3 one(1.0f, 1.0f, 1.0f);
+    const Vec3 wide(2.0f, 1.0f, 1.0f);
+
+    // ---------------- 四周外墙 ----------------
+    const float R = m_world.groundHalfSize();
+    for (float x = -R + 1.0f; x <= R - 1.0f; x += 2.0f) {
+        placeProp(wall, Vec3(x, 0.0f,  R), 180.0f, wide, false);
+        placeProp(wall, Vec3(x, 0.0f, -R),   0.0f, wide, false);
+    }
+    for (float z = -R + 1.0f; z <= R - 1.0f; z += 2.0f) {
+        placeProp(wall, Vec3(-R, 0.0f, z),  90.0f, wide, false);
+        placeProp(wall, Vec3( R, 0.0f, z), -90.0f, wide, false);
+    }
+
+    // ---------------- 中庭厂房 ----------------
+    const float zSouth = -2.0f;
+    const float zNorth = -10.0f;
+    const float hx     = 6.0f;
+
+    // 南墙：中间 2 米门洞；北墙：两扇 2 米高窗
+    for (float x = -5.5f; x <= 5.5f; x += 1.0f) {
+        const bool doorSlot = (x > -1.0f && x < 1.0f);
+        if (doorSlot) continue;
+
+        placeProp(wall, Vec3(x, 0.0f, zSouth), 180.0f, one, false);
+
+        const bool windowSlot = (x > -3.0f && x < -1.0f) || (x > 1.0f && x < 3.0f);
+        if (windowSlot) {
+            if (x < 0.0f) placeProp(windowWide, Vec3(-2.0f, 0.0f, zNorth), 0.0f, one, false);
+            else          placeProp(windowWide, Vec3( 2.0f, 0.0f, zNorth), 0.0f, one, false);
+        } else {
+            placeProp(wall, Vec3(x, 0.0f, zNorth), 0.0f, one, false);
+        }
+    }
+    placeProp(doorway, Vec3(0.0f, 0.0f, zSouth), 180.0f, one, false);
+
+    for (float z = zSouth - 0.5f; z >= zNorth + 0.5f; z -= 1.0f) {
+        placeProp(wall, Vec3(-hx, 0.0f, z),  90.0f, one, false);
+        placeProp(wall, Vec3( hx, 0.0f, z), -90.0f, one, false);
+    }
+
+    // 厂房碰撞：墙体合并成 5 个大盒（南墙中间留门洞），比逐块碰撞稳定
+    m_physics.addBox(Vec3(-3.5f, 1.5f, zSouth), Vec3(2.5f, 1.5f, 1.0f));
+    m_physics.addBox(Vec3( 3.5f, 1.5f, zSouth), Vec3(2.5f, 1.5f, 1.0f));
+    m_physics.addBox(Vec3( 0.0f, 1.5f, zNorth), Vec3(6.0f, 1.5f, 1.0f));
+    m_physics.addBox(Vec3(-hx,   1.5f, -6.0f),  Vec3(1.0f, 1.5f, 4.0f));
+    m_physics.addBox(Vec3( hx,   1.5f, -6.0f),  Vec3(1.0f, 1.5f, 4.0f));
+
+    // 地面与屋顶（零厚度装饰件，不参与碰撞）
+    for (float x = -5.0f; x <= 5.0f; x += 2.0f) {
+        for (float z = -9.0f; z <= -3.0f; z += 2.0f) {
+            placeProp(floorTile, Vec3(x, 0.01f, z), 0.0f, one, false);
+            placeProp(roofTile,  Vec3(x, 3.02f, z), 0.0f, one, false);
+        }
+    }
+
+    // 厂房内部：机床 / 传送带 / 料斗 / 货箱 / 屏幕
+    placeProp(machine,     Vec3(-3.5f, 0.02f, -6.5f),   0.0f, one, true);
+    placeProp(machineFort, Vec3(-3.5f, 0.02f, -8.5f),  90.0f, one, true);
+    // 传送带靠东侧摆，别堵住从大门进来的直线通道
+    placeProp(conveyorLong,Vec3( 1.8f, 0.02f, -6.0f),   0.0f, one, true);
+    placeProp(conveyor,    Vec3( 3.6f, 0.02f, -6.0f),   0.0f, one, true);
+    placeProp(hopper,      Vec3( 4.0f, 0.02f, -4.5f),   0.0f, one, true);
+    placeProp(crateBig,    Vec3( 2.4f, 0.02f, -4.4f),   0.0f, one, true);
+    placeProp(crateBig,    Vec3( 3.3f, 0.02f, -4.4f),   0.0f, one, true);
+    placeProp(crateSmall,  Vec3( 2.4f, 0.57f, -4.4f),   0.0f, one, true);
+    placeProp(screen,      Vec3( 0.0f, 0.02f, -9.3f),   0.0f, one, false);
+    placeProp(pipe,        Vec3(-4.6f, 0.02f, -9.2f),   0.0f, one, false);
+
+    // 场地外：吊机、机床、传送带线、货箱堆
+    placeProp(crane,       Vec3(11.0f, 0.02f,  -5.0f),  30.0f, one, true);
+    placeProp(machine,     Vec3(-15.0f, 0.02f, -9.0f),   0.0f, one, true);
+    placeProp(conveyorLong,Vec3(-11.0f, 0.02f, -2.0f),   0.0f, one, true);
+    placeProp(conveyor,    Vec3(-13.0f, 0.02f, -2.0f),   0.0f, one, true);
+    placeProp(crateBig,    Vec3( 4.0f, 0.02f, 12.0f),    0.0f, one, true);
+    placeProp(crateLong,   Vec3( 5.2f, 0.02f, 12.0f),    0.0f, one, true);
+    placeProp(crateSmall,  Vec3( 4.0f, 0.59f, 12.0f),    0.0f, one, true);
+    placeProp(pipe,        Vec3(13.0f, 0.02f,   2.0f),   0.0f, one, false);
+
     BT_INFO("props ready: %d model(s), %d instance(s), %d tris total, %d collision box(es)",
-            static_cast<int>(m_models.size()), propCount(), propTriangles(), collisionBoxes);
+            static_cast<int>(m_models.size()), propCount(), propTriangles(),
+            m_physics.boxCount());
     return true;
 }
 
@@ -214,11 +336,6 @@ void Game::render(Renderer &renderer) {
     renderer.quad(Vec3(-R, 0.0f, -R), Vec3(R, 0.0f, -R),
                   Vec3( R, 0.0f,  R), Vec3(-R, 0.0f, R), kGroundColor);
     renderer.grid(R, 1.0f, 0.012f, kGridColor);
-
-    // ---------------- 静态场景 ----------------
-    for (const StaticBox &b : m_world.boxes()) {
-        renderer.box(b.center, b.half, b.color);
-    }
 
     // ---------------- 敌人（低多边形人形占位体：腿 / 躯干 / 头）----------------
     for (const Enemy &e : m_enemies) {

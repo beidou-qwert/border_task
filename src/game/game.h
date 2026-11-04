@@ -68,7 +68,16 @@ public:
     GameStats stats() const;
 
 private:
+    // 场景装配：把 Kenney 工厂套件摆成一座可进入的厂房，并移除旧的石头道具
     bool loadProps();
+
+    // 载入一个模型资产（同一路径只载入一次），返回 m_models 下标；失败返回 -1
+    int addModelAsset(const std::string &relativePath);
+
+    // 摆放一次模型：feet 为「底面中心」，scale 为等比/非等比缩放；
+    // solid = true 时按变换后的包围盒自动注册碰撞盒（地板/屋顶/装饰件务必传 false）
+    int placeProp(int assetIndex, const Vec3 &feet, float yawDeg,
+                  const Vec3 &scale, bool solid);
 
     World          m_world;
     PhysicsWorld   m_physics;

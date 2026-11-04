@@ -25,10 +25,10 @@
 // ---------------------------------------------------------------------------
 #define BT_VER_MAJOR   0
 #define BT_VER_MINOR   2
-#define BT_VER_PATCH   2
+#define BT_VER_PATCH   3
 #define BT_VER_STAGE   "alpha"
 
-#define BT_VERSION_STRING  BT_VER_STAGE "0.2.2"   // alpha0.2.2
+#define BT_VERSION_STRING  BT_VER_STAGE "0.2.3"   // alpha0.2.3
 #define BT_CORE_STRING     BT_VER_STAGE "0.2"     // alpha0.2
 
 // ---------------------------------------------------------------------------
