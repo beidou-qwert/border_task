@@ -169,7 +169,7 @@ def write_version_file(dst_dir, x, y, z, kind, note=""):
         "kind=%s" % kind,                       # core | incr
         "patch=%d" % z,
         "built=%s" % datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "compiler=g++ (MSYS2 MinGW-w64)",
+        "compiler=g++ (MSYS2 UCRT64)",
     ]
     if note:
         lines.append("note=%s" % note)
@@ -397,7 +397,7 @@ def write_technical_notes(vdir, x, y, z, kind):
     L.append("%s 版本类型：%s" % (BULLET, "核心（完整源码 + 可运行应用）"
                                  if kind == "core" else "增量（仅含相对核心变化的文件）"))
     L.append("%s 构建时间：%s" % (BULLET, built))
-    L.append("%s 编译器：%s" % (BULLET, kv.get("compiler", "g++ (MSYS2 MinGW-w64)")))
+    L.append("%s 编译器：%s" % (BULLET, kv.get("compiler", "g++ (MSYS2 UCRT64)")))
     L.append("%s 目标平台：Windows x64" % BULLET)
     dlls = sorted(os.path.basename(f) for f in payload
                   if f.lower().startswith("bin/") and f.lower().endswith(".dll"))

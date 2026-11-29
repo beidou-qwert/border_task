@@ -23,6 +23,15 @@ public:
     bool pump();
     void swapBuffers();
 
+    // 显示器当前刷新率（Hz）；查询失败按 60 处理。
+    // 帧率调度用它判断「垂直同步是否已经足够把帧率压到 60」。
+    int  refreshHz() const { return m_refreshHz; }
+
+    // 垂直同步开关；驱动不支持 WGL_EXT_swap_control 时是空操作。
+    // 注意：--uncapped 调试模式会关掉它，正式玩家包始终开启。
+    void setVsync(bool on);
+    bool vsync() const { return m_vsync; }
+
     void setCursorCaptured(bool on);
     bool cursorCaptured() const { return m_captured; }
 
@@ -64,6 +73,8 @@ private:
     bool m_running   = true;
     bool m_minimized = false;
     bool m_captured  = false;
+    bool m_vsync     = false;
+    int  m_refreshHz = 60;
     int  m_centerX   = 0;
     int  m_centerY   = 0;
     int  m_mouseX    = 0;

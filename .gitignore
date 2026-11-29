@@ -57,3 +57,6 @@ __pycache__/
 .idea/
 Thumbs.db
 desktop.ini
+
+# ---------- 本地 agent 记忆（不属于项目产物）----------
+/.workbuddy/

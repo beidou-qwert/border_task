@@ -14,8 +14,13 @@
 //    --shots 1,4,7          在指定时刻导出帧缓冲
 //    --shotdir DIR          导出目录（默认 shots）
 //    --uitest               界面自测：主界面 → 设置，各导出一帧后退出
+//    --log-file PATH        日志同时写入文件（Windows 子系统下没有控制台时用）
+//    --uncapped             关闭垂直同步与 60 帧调度，仅用于性能测量
 // ============================================================================
 #include <windows.h>
+#include <mmsystem.h>
+#include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -29,6 +34,7 @@
 #include "../core/input.h"
 #include "../core/config.h"
 #include "../core/audio.h"
+#include "../core/frame_pacer.h"
 #include "../render/window.h"
 #include "../render/renderer.h"
 #include "../render/ui_renderer.h"
@@ -43,6 +49,56 @@ namespace {
 const double kFixedDt   = 1.0 / 60.0;   // 逻辑步长
 const double kMaxFrame  = 0.25;         // 单帧最大补偿时长，防「死亡螺旋」
 const int    kMaxSubSteps = 8;
+
+const double kTargetFps   = 60.0;       // 稳定帧率目标
+const double kSlowFrameMs = 17.5;       // 超过这个值视为「掉出 60 帧」
+
+// ---------------------------------------------------------------------------
+//  帧时间窗口：滚动保存最近 600 帧，用来报告 avg / p99 / max。
+//  只看平均 fps 会掩盖卡顿，p99 与 max 才能说明「稳不稳」。
+// ---------------------------------------------------------------------------
+struct FrameWindow {
+    static const int kCapacity = 600;
+
+    double ms[kCapacity] = {};
+    int    pos   = 0;
+    int    count = 0;
+    int    over  = 0;
+
+    void add(double seconds) {
+        const double v = seconds * 1000.0;
+        ms[pos] = v;
+        pos = (pos + 1) % kCapacity;
+        if (count < kCapacity) ++count;
+        if (v > kSlowFrameMs) ++over;
+    }
+
+    double average() const {
+        if (count == 0) return 0.0;
+        double sum = 0.0;
+        for (int i = 0; i < count; ++i) sum += ms[i];
+        return sum / static_cast<double>(count);
+    }
+
+    double percentile(double p) const {
+        if (count == 0) return 0.0;
+        std::array<double, kCapacity> tmp{};
+        for (int i = 0; i < count; ++i) tmp[static_cast<size_t>(i)] = ms[i];
+        std::sort(tmp.begin(), tmp.begin() + count);
+        int idx = static_cast<int>(p * (count - 1) + 0.5);
+        if (idx < 0) idx = 0;
+        if (idx >= count) idx = count - 1;
+        return tmp[static_cast<size_t>(idx)];
+    }
+
+    double maximum() const {
+        double m = 0.0;
+        for (int i = 0; i < count; ++i) m = (ms[i] > m) ? ms[i] : m;
+        return m;
+    }
+
+    void resetOver() { over = 0; }
+};
 
 // ---------------------------------------------------------------------------
 //  自测驱动
@@ -100,6 +156,25 @@ void enableDpiAwareness() {
     if (auto fn = reinterpret_cast<SetAwareFn>(
             reinterpret_cast<void *>(GetProcAddress(u32, "SetProcessDPIAware")))) {
         fn();
+    }
+}
+
+// ---------------------------------------------------------------------------
+//  控制台输出兼容
+//  主程序已改为 Windows 子系统（双击不再弹黑窗）。从 cmd / PowerShell 启动时，
+//  若 stdout 不是重定向的管道/文件，就附着到父进程控制台，日志仍能看到；
+//  双击启动时 AttachConsole 失败，日志只走可选文件，不创建任何新窗口。
+// ---------------------------------------------------------------------------
+void attachParentConsole() {
+    const HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+    const DWORD type = (out && out != INVALID_HANDLE_VALUE)
+                           ? GetFileType(out)
+                           : FILE_TYPE_UNKNOWN;
+    if (type == FILE_TYPE_PIPE || type == FILE_TYPE_DISK) return;   // 已被重定向
+
+    if (AttachConsole(ATTACH_PARENT_PROCESS)) {
+        std::freopen("CONOUT$", "w", stdout);
+        std::freopen("CONOUT$", "w", stderr);
     }
 }
 
@@ -179,8 +254,11 @@ enum class AppScreen { Menu, Playing };
 // ---------------------------------------------------------------------------
 int main(int argc, char **argv) {
     enableDpiAwareness();
+    attachParentConsole();
 
     AutoTest autoTest;
+    std::string logFilePath;
+    bool uncapped = false;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--autotest") == 0 && i + 1 < argc) {
             autoTest.enabled  = true;
@@ -203,7 +281,18 @@ int main(int argc, char **argv) {
             }
         } else if (std::strcmp(argv[i], "--shotdir") == 0 && i + 1 < argc) {
             autoTest.shotDir = argv[++i];
+        } else if (std::strcmp(argv[i], "--log-file") == 0 && i + 1 < argc) {
+            logFilePath = argv[++i];
+        } else if (std::strcmp(argv[i], "--uncapped") == 0) {
+            uncapped = true;
         }
+    }
+
+    // 日志落盘：Windows 子系统下双击启动没有控制台，文件是唯一可回收的现场
+    FILE *logFile = nullptr;
+    if (!logFilePath.empty()) {
+        logFile = std::fopen(logFilePath.c_str(), "wb");
+        if (logFile) logSetFile(logFile);
     }
 
     printBanner();
@@ -238,6 +327,21 @@ int main(int argc, char **argv) {
     if (!window.create(wd, &input)) {
         BT_ERR("window init failed - aborting");
         return 1;
+    }
+
+    if (uncapped) {
+        window.setVsync(false);
+        BT_INFO("uncapped mode: vsync off, frame pacing off (measurement only)");
+    } else {
+        // 垂直同步只有在「刷新率是 60 的整数倍」时才能稳定落在 60：
+        // 60 / 120 / 240Hz 没问题；75 / 144 / 165Hz 会出现 3:2、2.4:1 的节拍抖动。
+        // 这类屏幕关掉 vsync，交给帧调度钉 60，宁可容忍轻微撕裂也不让帧间隔乱跳。
+        const int hz = window.refreshHz();
+        const bool vsyncFriendly = (hz >= 58 && hz <= 62) || (hz >= 120 && hz % 60 == 0);
+        if (!vsyncFriendly && window.vsync()) {
+            window.setVsync(false);
+            BT_INFO("refresh %d Hz is not a multiple of 60 - vsync off, frame pacing keeps 60 stable", hz);
+        }
     }
 
     Renderer renderer;
@@ -299,6 +403,17 @@ int main(int argc, char **argv) {
     long long totalSteps = 0;
     bool   running = true;
 
+    // 60 帧调度：Sleep 粒度 1ms + 末端自旋；--uncapped 时仅测性能、不等待
+    FramePacer pacer;
+    pacer.init(kTargetFps);
+    timeBeginPeriod(1);
+    FrameWindow frameStats;
+    BT_INFO("frame pacing: target %.0f fps (vsync=%s, refresh=%d Hz)",
+            pacer.targetHz(), window.vsync() ? "on" : "off", window.refreshHz());
+
+    // 从循环真正开始时重新计时，避免把初始化耗时算进第一帧
+    prev = std::chrono::steady_clock::now();
+
     while (running && window.pump()) {
         if (window.minimized()) {
             Sleep(10);
@@ -306,10 +421,12 @@ int main(int argc, char **argv) {
             continue;
         }
 
+        pacer.markStart();
         const auto now = std::chrono::steady_clock::now();
         double frame = std::chrono::duration<double>(now - prev).count();
         prev = now;
         if (frame > kMaxFrame) frame = kMaxFrame;
+        frameStats.add(frame);
 
         const int w = window.width();
         const int h = window.height();
@@ -437,11 +554,15 @@ int main(int argc, char **argv) {
         if (fpsTimer >= 1.0) {
             const RenderStats &rs = renderer.stats();
             const UIStats &us = ui.stats();
-            BT_INFO("fps=%4.1f  tris=%6d  ui_quads=%4d  steps=%lld  screen=%s",
-                    fpsFrames / fpsTimer, rs.triangles, us.quads, totalSteps,
-                    screen == AppScreen::Playing ? "playing" : "menu");
+            BT_INFO("fps=%4.1f  frame_ms avg=%5.2f p99=%5.2f max=%5.2f over17=%d  draws=%d  tris=%6d  ui_quads=%4d ui_draws=%d  steps=%lld  screen=%s",
+                    fpsFrames / fpsTimer,
+                    frameStats.average(), frameStats.percentile(0.99), frameStats.maximum(),
+                    frameStats.over,
+                    rs.drawCalls, rs.triangles, us.quads, us.drawCalls,
+                    totalSteps, screen == AppScreen::Playing ? "playing" : "menu");
             fpsFrames = 0;
             fpsTimer  = 0.0;
+            frameStats.resetOver();
         }
 
         // ---------------- 自测回报 ----------------
@@ -469,7 +590,13 @@ int main(int argc, char **argv) {
                 break;
             }
         }
+
+        // ---------------- 60 帧调度 ----------------
+        // 放在帧末：若垂直同步已经等满一帧，这里 remain <= 0，不会二次等待。
+        if (!uncapped) pacer.waitUntilNext();
     }
+
+    timeEndPeriod(1);
 
     BT_INFO("shutting down...");
     window.setCursorCaptured(false);
@@ -480,5 +607,7 @@ int main(int argc, char **argv) {
     renderer.shutdown();
     window.destroy();
     BT_INFO("bye.");
+    logSetFile(nullptr);
+    if (logFile) std::fclose(logFile);
     return 0;
 }

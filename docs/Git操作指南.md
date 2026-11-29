@@ -39,7 +39,7 @@
 | 主分支 | `main`，**已有提交历史**（基线提交 `24b040d`，2026-10-07） |
 | 已设配置 | `core.quotepath=false`、`core.longpaths=true`、`init.defaultBranch=main`、`core.editor=code --wait` |
 | 提交身份 | **仓库级**（`--local`）：`BORDER TASK <elxiaochao0204@outlook.com>`。全局身份仍为空，不污染其他项目 |
-| 已有标签 | `alpha0.2.2`、`core-alpha0.2` |
+| 已有标签 | `alpha0.2.2`、`alpha0.2.3`、`alpha0.2.4`、`alpha0.2.5`、`core-alpha0.2` |
 
 > ℹ️ 本机 VS Code **已于 2026-10 重装成功**：`Code.exe` 回归、`new_Code.exe` 消失、
 > `code` 命令已上 PATH。所以 `core.editor` 现在可以放心设成 `code --wait`
@@ -374,6 +374,9 @@ tag:  alpha0.2.2
 | alpha0.2.0 | 主界面 + 设置（核心换代） | ⬜ 无（同上）；核心标记由 `core-alpha0.2` 承担 |
 | alpha0.2.1 | Minecraft 风格全屏 UI | ⬜ 无（同上） |
 | **alpha0.2.2** | 模型导入 + 岩石碰撞 | ✅ `alpha0.2.2`（打在基线提交 `24b040d` 上） |
+| alpha0.2.3 | 工厂套件替换灰色盒子场景 | ✅ `alpha0.2.3` |
+| alpha0.2.4 | 现代风格 UI + UCRT64 工具链 | ✅ `alpha0.2.4`（补标） |
+| alpha0.2.5 | 渲染合批 / 稳定 60 帧 / 去控制台 | ✅ `alpha0.2.5` |
 | — | 核心版本基线（联机兼容分水岭） | ✅ `core-alpha0.2` |
 
 > **核心版本（X.Y）变了必须打核心标签**：那是联机兼容的分水岭，

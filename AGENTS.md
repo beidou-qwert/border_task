@@ -10,23 +10,23 @@
 
 | 项 | 值 |
 |---|---|
-| 项目名 | **FURROW（犁沟）** —— 旧名 TarsisProtocol / BORDER TASK，**旧版本不改名** |
+| 项目名 | **BORDER TASK（练手）** —— 旧名 TarsisProtocol；FURROW 已停用，**旧版本不改名** |
 | 类型 | **开放世界沙盒**（创造 / 生存双模式、游侠 / 平民 / 领袖三身份、无主线），非方块、低多边形 |
 | 工程根目录 | **`D:\border_task`** |
 | ⚠️ 别认错目录 | 项目只在 `D:\border_task`。`D:\game\WorkBuddy\2026-09-06-15-57-23` 里的 `game/` 是 2026-09-13 的化石，别碰 |
 | 技术路线 | **C++17 从零裸写**，Win32 + OpenGL 3.3 core，**禁用任何商业引擎** |
-| 工具链 | MSYS2 MinGW-w64 `g++ 16.x`，`-std=c++17 -O2 -static` |
-| 当前版本 | **alpha0.2.3**（核心版本 **alpha0.2**） |
-| 源码规模 | 44 个 `.cpp/.h`，约 4950 行（2026-10-18 实测） |
-| Git | 分支 `main`，5 个提交，标签 `alpha0.2.2` / `core-alpha0.2` |
-| 最近构建 | `build/border_task.exe`（2026-10-18），自测 `exit=0`，174~221 fps |
-| 工作区状态 | 🟢 **已清理**：忽略规则已恢复，编译/发布产物全部排除（见 §7） |
+| 工具链 | MSYS2 **UCRT64** `g++ 16.2.0`，`-std=c++17 -O2 -static`（⚠ `mingw64` 前缀已移除，见 §2.1） |
+| 当前版本 | **alpha0.2.5**（核心版本 **alpha0.2**） |
+| 源码规模 | 47 个 `.cpp/.h`，约 5950 行（2026-11-29 实测） |
+| Git | 分支 `main`，10 个提交，标签 `alpha0.2.2` / `alpha0.2.3` / `alpha0.2.4` / `alpha0.2.5` / `core-alpha0.2` |
+| 最近构建 | `build/border_task.exe`（2026-11-29），自测 `exit=0`，**稳定 60 fps（draws=2）** |
+| 工作区状态 | 🟢 **已入库**：alpha0.2.4 / alpha0.2.5 已提交并打标签；仅 `unused model/` 未跟踪 |
 
 ---
 
 ## 1. 这是什么项目
 
-一个**完全自研引擎**的 Windows 桌面游戏。架构宪法是 `docs/words/技术架构设计文档.docx`（原在根目录，2026-10-07 前后被移进 `docs/words/`）。
+一个**完全自研引擎**的 Windows 桌面游戏，当前定位为**练手项目**（不再按正式产品推进）。架构宪法是 `docs/words/技术架构设计文档.docx`（原在根目录，2026-10-07 前后被移进 `docs/words/`）。
 
 核心特征：
 - 渲染：Win32 窗口 + OpenGL 3.3 core，**自声明 `PFNGL*` 函数指针**（`GL/gl.h` 只到 1.1）
@@ -41,8 +41,9 @@
 **玩法定位（2026-10-18 用户口径，已替代旧的「FPS 搜打撤」）**：
 开放世界草原废土 + 创造/生存双模式 + 游侠/平民/领袖三身份 + 25m 区块与后台事件结算 +
 模块化建筑（完好/发展中/废弃三态）+ NPC 本地 LLM 对话与「阿尔茨海默式」记忆归档（规划 llama.cpp + Qwen2.5-1.5B）。
-⚠️ 这套新设计稿**尚未写入 `docs/`**，`docs/游戏设计文档.md` 仍是旧的「背景 + 待决项」版本。
-实现层当前只做到「第一人称移动 + 4 个追击敌人 + 3 块石头 + 菜单」，上面这些**全部未落地**。
+实现层当前只做到「第一人称移动 + 4 个追击敌人 + 工厂场景 + 菜单」，上面这些**全部未落地**。
+`docs/游戏设计文档.md` 已收录世界观 / 三身份 / 区块 / 建筑，但其中「核心战斗仍是 FPS 搜打撤」的口径
+与 2026-10-18 的「开放世界沙盒」定位**尚未统一**。
 
 ---
 
@@ -53,7 +54,7 @@
 `build/build.bat` 在 agent 环境里**跑不了**（`cmd.exe` 被安全策略挡）。必须在 Bash 里直接调 `g++`：
 
 ```bash
-export PATH="/c/msys64/mingw64/bin:$PATH"
+export PATH="/c/msys64/ucrt64/bin:$PATH"
 cd /d/border_task
 R="D:/border_task"
 SRC="$R/src/core/main.cpp $R/src/core/config.cpp $R/src/core/audio.cpp $R/src/core/paths.cpp \
@@ -62,15 +63,25 @@ $R/src/render/ui_renderer.cpp $R/src/render/uigfx.cpp $R/src/render/font.cpp \
 $R/src/render/texture.cpp $R/src/render/mesh.cpp \
 $R/src/resource/model_loader.cpp $R/src/resource/image_loader.cpp \
 $R/src/physics/physics.cpp $R/src/game/world.cpp $R/src/game/player.cpp \
-$R/src/game/enemy.cpp $R/src/game/game.cpp $R/src/ui/shell.cpp"
+$R/src/game/enemy.cpp $R/src/game/game.cpp $R/src/ui/shell_modern.cpp"
 
-g++ -std=c++17 -O2 -static -Wall -Wextra $SRC -o "build/border_task.exe" \
+g++ -std=c++17 -O2 -static -Wall -Wextra -mwindows -Wl,-e,mainCRTStartup $SRC -o "build/border_task.exe" \
     -lopengl32 -lgdi32 -luser32 -lwinmm -lgdiplus \
-    "C:/msys64/mingw64/lib/libassimp.dll.a"
+    "C:/msys64/ucrt64/lib/libassimp.dll.a"
 ```
 
 **为什么 assimp 要写完整路径**：MSYS2 只提供 `libassimp.dll.a`（没有 `libassimp.a`），
 `-static` 下 `-lassimp` 找不到它。写完整路径是唯一解。
+
+**为什么是 `-mwindows` + `-Wl,-e,mainCRTStartup`**（alpha0.2.5 起）：
+双击运行时不再弹出 cmd 黑窗（PE 子系统 = GUI），但仍以标准 `main()` 为入口，
+命令行自测参数照常可用。无控制台时日志可用 `--log-file <路径>` 落盘。
+不要去掉 `-Wl,-e,mainCRTStartup`，否则链接器会去找 `WinMain`。
+
+⚠️ **工具链已迁到 UCRT64**（2026-11-22）：本机 `C:\msys64\mingw64` 前缀的 bin/lib/include
+已全部清空，现存工具链是 `ucrt64`（g++ 16.2.0）。assimp 需用
+`pacman -S mingw-w64-ucrt-x86_64-assimp` 补装（已装 6.0.5-2）。运行期 7 个 DLL 文件名不变，
+但必须是 ucrt64 版本（增量发布时要一并覆盖核心里的旧 mingw64 DLL，避免混用）。
 
 **安装程序**（改了 `tools/installer/installer.cpp` 才需要重编）：
 
@@ -93,23 +104,30 @@ libstdc++-6.dll   libgcc_s_seh-1.dll   libwinpthread-1.dll
 
 ### 2.3 自测（改完必跑）
 
+主程序自 alpha0.2.5 起是 Windows 子系统（无控制台），PowerShell 里 `&` **不会等待**它结束。
+自测一律带 `--log-file`，以日志里出现 `bye.` 作为结束判据：
+
 ```bash
 cd /d/border_task/build
-./border_task.exe --autotest 3          # 无头跑 3 秒
-./border_task.exe --uitest              # 走一遍 UI
-./border_task.exe --autotest 2 --shots 1,2 --shotdir /some/dir   # 出截图
+./border_task.exe --autotest 3 --log-file autotest.log
+./border_task.exe --uitest --shotdir shots --log-file uitest.log
+./border_task.exe --autotest 2 --shots 1,2 --shotdir /some/dir --log-file shots.log
 ```
 
-**健康基线**（2026-10-18 构建，alpha0.2.3）：
+**健康基线**（2026-11-29 构建，alpha0.2.5）：
 ```
-version    : alpha0.2.3   (core version: alpha0.2)
+version    : alpha0.2.5   (core version: alpha0.2)
 GL version : 3.3.0
 props ready: 16 model(s), 191 instance(s), 15256 tris total, 24 collision box(es)
+props batched: 1 draw(s), 10370 verts, 15256 tris (from 191 instances)
 world 'alpha-0.2 factory yard' ready: 24 collision box(es), 4 enemies, 191 props (15256 tris)
-bye.        exit=0
+fps=60.3  frame_ms avg=16.49 p99=16.65 max=17.22 over17=0  draws=2  tris= 15630 ...
+bye.
 ```
-**当前启动无 WARN / ERR**（岩石贴图告警随石头模型弃用一并消失）。
-FPS 实测 174~221（1280×720，24 个碰撞盒 + 191 个模型实例）。
+**当前启动无 WARN / ERR**。
+- **稳定 60 帧**：240Hz 屏上也不再跑到 240；`draws=2` 是模型合批 + 图元批次。
+- `--uncapped` 只用于测原始性能（本机 2000+ fps），**不要**把它当成玩家默认行为。
+- `--uitest` 走主菜单 → 设置页，`ui_quads=270`、`ui_draws=8`；截图写盘会带来一次 ~50ms 抖动，属测试开销。
 
 ---
 
@@ -117,12 +135,12 @@ FPS 实测 174~221（1280×720，24 个碰撞盒 + 191 个模型实例）。
 
 | 目录 | 文件数 | 职责 |
 |---|---|---|
-| `src/core/` | 8 | `main.cpp`(484) 生命周期与主循环、`config` 配置、`audio` 音频、**`paths` 资源根解析（锚定 EXE 位置，不跟 cwd 走）**、`version.h` 版本号、`log` 日志、`input` 输入、`math3d` 向量/矩阵 |
-| `src/render/` | 12 | `window` Win32+GL 上下文、`gl_api` 函数指针加载、`renderer` 顶点色图元批次、`ui_renderer` 2D UI 批次、`uigfx` UI 图形、`font` **GDI 点阵字体**、`texture` 纹理、`mesh` 带光照的模型网格、`camera` |
+| `src/core/` | 12 | `main.cpp`(541) 生命周期与主循环、`config` 配置、`audio` 音频、**`paths` 资源根解析（锚定 EXE 位置，不跟 cwd 走）**、`version.h` 版本号、`log` 日志（可落盘）、`input` 输入、`math3d` 向量/矩阵、**`frame_pacer.h` 60 帧调度** |
+| `src/render/` | 17 | `window` Win32+GL 上下文与刷新率/垂直同步、`gl_api` 函数指针加载、`renderer` 顶点色图元批次、`ui_renderer` 2D UI 批次、`uigfx` UI 图形、`font` **GDI 点阵字体**、`texture` 纹理、`mesh` 带光照的模型网格、`camera` |
 | `src/resource/` | 4 | `model_loader` **Assimp C 接口封装**、`image_loader` GDI+ 解码 |
 | `src/physics/` | 2 | 静态 AABB + 玩家碰撞（**过渡实现，别在这上面堆功能**） |
 | `src/game/` | 8 | `world` 场景与静态盒注册、`player` 玩家、`enemy` 敌人、`game` 装配与道具摆放 |
-| `src/ui/` | 2 | `shell.cpp`(465) 主菜单 / 设置 / 全屏 UI 状态机 |
+| `src/ui/` | 4 | `shell_modern.cpp`(581) **当前使用的现代风格主菜单 / 设置 / 全屏 UI 状态机**（奶油底 + 陶土橙，抗锯齿字体）；`shell.cpp`(465) 旧 Minecraft 风格壳，**保留一个版本周期再删**（其 `uigfx` 仅旧壳使用） |
 | `src/network/` `src/script/` | 0 | **只有 `.gitkeep` 的空占位**，未实现 |
 
 **已知别扭之处（有意保留，别顺手重构）**：
@@ -233,14 +251,15 @@ assets/normalized/    打包与运行期输入（贴图引用保留相对路径�
 | `build/shots/` | ✅ 自测临时截图已清理 |
 | `bin/`（build 的完整副本） | ✅ 已不存在；仍保留忽略规则防复发 |
 
-### 7.2 当前剩余未提交项（均属正常待入库内容）
+### 7.2 当前未提交项（2026-11-29）
 
 | 项 | 处理建议 |
 |---|---|
-| `AGENTS.md`（本文件） | 纯文本，入库 |
-| `assets/.gitkeep` | 入库 |
-| `assets/source/models/kenney_factory-kit_3.0/`（434 文件） | **必须入库**（CC0 素材，不可再生）；其中 17 个模块已接入（见 §5、§8-4） |
-| `docs/网站与分发规划.md`（已修改） | 入库 |
+| alpha0.2.4 / alpha0.2.5 | ✅ 已提交并打标签（`742e604` / 见 `git log`） |
+| `.workbuddy/` | 已加入 `.gitignore`，本地保留、不入库 |
+| `unused model/` | 历史 Grass 素材（约 12MB），未跟踪；是否入库待用户确认 |
+
+> `assets/**` 早已入库，不要再按旧清单重复添加。
 
 ### 7.3 自检方法
 
@@ -254,10 +273,11 @@ git check-attr -a assets/normalized/models/rock_face_02/rock_face_02.bin   # 应
 
 ---
 
-## 8. 未决事项（截至 2026-10-18）
+## 8. 未决事项（截至 2026-11-29）
 
 | # | 事项 | 状态 |
 |---|---|---|
+| 0 | 现代风格 UI 接入 | ✅ **已完成**（alpha0.2.4）。`UITest/` 原型已迁入 `src/ui/shell_modern.*`；旧 `shell.*` 保留待删 |
 | 1 | `rock_face_02` 石头模型 | **已弃用**（alpha0.2.3）。不再载入，缺贴图告警随之消失；资产仍留在磁盘，是否删除待用户确认 |
 | 2 | 域名 `furrow.eu.org` | EU.org 账号注册中。**DNS 供应商未定**：ClouDNS 反复建区失败已弃用；HE (`dns.he.net`) 按 IP 拦截（国内需加速器 → 出口变机房 IP → 触发反滥用）已弃用。候选：**DNSPod / 腾讯云**（国内直连 200，需实名） |
 | 3 | 网站 `web/` | **尚未创建**。规划见 `docs/网站与分发规划.md`（四层：域名 → DNS → Cloudflare Pages → 安装程序联网拉包） |
@@ -265,9 +285,10 @@ git check-attr -a assets/normalized/models/rock_face_02/rock_face_02.bin   # 应
 | 5 | TPK 加密资源包 | **未实现**。`tools/packer/` 只有 `.gitkeep`。当前发布是明文 payload |
 | 6 | 联机 / Lua 脚本 | **未实现**。`src/network/`、`src/script/` 为空目录 |
 | 7 | `.gitignore` / `.gitattributes` 恢复 | ✅ **已完成**（2026-10-18，见 §7） |
-| 8 | 新玩法定位设计稿（开放世界沙盒 + 区块模拟 + NPC LLM 对话） | 仅存在于 2026-10-18 会话中，**尚未写入 `docs/`**；`docs/游戏设计文档.md` 仍是旧版 |
+| 8 | 新玩法定位设计稿（开放世界沙盒 + 区块模拟 + NPC LLM 对话） | **部分写入** `docs/游戏设计文档.md`（三身份 / 区块 / 建筑）；与文档内「核心仍是 FPS 搜打撤」的口径**尚未统一** |
 | 9 | NPC 对话系统（llama.cpp + Qwen2.5-1.5B GGUF） | **未实现**。无进程管理、无 `npcs/<id>/identity.md`、无记忆压缩与区块同步逻辑 |
 | 10 | Kenney 套件归一化 | **临时直读 OBJ**。`tools/mesh_normalize/` 仍为空，批量转 glTF 待做 |
+| 11 | 渲染合批 / 60 帧 / 去控制台 | ✅ **已完成**（alpha0.2.5）：191 实例→1 次静态合批、贴图按路径共享、高精度 60fps 调度、Windows 子系统不再弹 cmd |
 
 ---
 
@@ -293,6 +314,9 @@ git check-attr -a assets/normalized/models/rock_face_02/rock_face_02.bin   # 应
 - ❌ 不要在没有 `install.exe --resolve` 验证的情况下改安装器的路径逻辑。
 - ❌ 不要把 `engine/` 塞进发布包（`release.py` 的 `TREE_DIRS` 只有 `src` + `docs`）。
 - ❌ 不要提交二进制（EXE / DLL / `.bin` / 4K 贴图），也不要删除 `assets/source/`。
+- ❌ 不要破坏 `Game::buildStaticBatches()` 的静态前提：敌人、可动道具等动态物体必须继续走图元路径，
+  不能塞进静态合批。
+- ❌ 正式包不要关闭垂直同步或 60 帧调度；`--uncapped` 只用于性能测量。
 - ✅ 改完代码**必须跑 `--autotest`**，并对比 §2.3 的健康基线（24 碰撞盒 / 4 敌人 / 191 道具 / 15256 三角）。
 - ✅ 任何改动都要在同一次提交里追加 `docs/开发变更记录.md`（用户 2026-10-18 明确要求）。
 - ✅ 动版本号就同时更新 `version.h` 并把它放进增量。

@@ -19,16 +19,16 @@
 #include <cstdio>
 
 // ---------------------------------------------------------------------------
-//  当前版本：alpha0.2.4   （核心版本 alpha0.2）
+//  当前版本：alpha0.2.5   （核心版本 alpha0.2）
 //  ⚠ 递增 Y 前请确认是否属于「协议新增功能 / 协议破坏性变更 / 重大机制改动」三类之一。
 //  ⚠ 每次发布增量都要把 Z 同步 +1，并把本文件一并放进增量（否则核心应用仍报旧版本号）。
 // ---------------------------------------------------------------------------
 #define BT_VER_MAJOR   0
 #define BT_VER_MINOR   2
-#define BT_VER_PATCH   4
+#define BT_VER_PATCH   5
 #define BT_VER_STAGE   "alpha"
 
-#define BT_VERSION_STRING  BT_VER_STAGE "0.2.4"   // alpha0.2.4
+#define BT_VERSION_STRING  BT_VER_STAGE "0.2.5"   // alpha0.2.5
 #define BT_CORE_STRING     BT_VER_STAGE "0.2"     // alpha0.2
 
 // ---------------------------------------------------------------------------

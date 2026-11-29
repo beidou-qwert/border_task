@@ -7,6 +7,8 @@
 #include "../resource/image_loader.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <utility>
 
 namespace bt {
@@ -38,7 +40,15 @@ bool Game::init() {
         m_enemies.push_back(e);
     }
 
+    m_textures.reserve(16);
+    m_batches.reserve(4);
     loadProps();
+
+    // 工厂套件是静态场景：把所有摆放实例烘成少量静态网格，整帧只画几次。
+    // 失败时保留每资产网格作为回退，保证不出现「模型全没了」。
+    if (!buildStaticBatches()) {
+        BT_WARN("static batching unavailable - falling back to per-instance draws");
+    }
 
     {
         const Vec3 p = m_world.playerSpawn();
@@ -70,25 +80,62 @@ int Game::addModelAsset(const std::string &relativePath) {
     asset.tint = model.baseColor;
     asset.localMin = model.boundsMin;
     asset.localMax = model.boundsMax;
+    asset.triangles = model.triangleCount();
+    asset.vertices = std::move(model.vertices);
+    asset.indices = std::move(model.indices);
 
-    if (!asset.mesh.upload(model.vertices, model.indices)) {
+    // 单模型网格保留为回退路径（静态合批失败时仍能正常显示）
+    if (!asset.mesh.upload(asset.vertices, asset.indices)) {
         BT_ERR("props: mesh upload failed: %s", relativePath.c_str());
         return -1;
     }
 
-    // 漫反射贴图：套件共用 Textures/colormap.png；缺图时用程序化石纹兜底
+    // 漫反射贴图：套件共用 Textures/colormap.png。
+    // 按路径缓存，16 个模块只解码、只上传一张纹理（原来会重复 16 次）。
     if (!model.diffuseTexture.empty()) {
-        ImageData img;
-        if (loadImage(model.diffuseTexture, img))
-            asset.textured = asset.diffuse.create(img.rgba.data(), img.width, img.height, true, true);
+        asset.texture = acquireTexture(model.diffuseTexture);
     }
-    if (!asset.textured) {
-        asset.diffuse.createProceduralRock(256);
+    if (asset.texture < 0) {
         asset.tint = Vec3(1.0f, 1.0f, 1.0f);   // 兜底贴图自带明暗，不再叠材质底色
+        if (!ensureFallbackTexture()) {
+            BT_ERR("props: procedural fallback texture creation failed");
+            return -1;
+        }
     }
 
     m_models.push_back(std::move(asset));
     return static_cast<int>(m_models.size()) - 1;
+}
+
+// ---------------------------------------------------------------------------
+//  贴图共享：同一路径只解码/上传一次
+// ---------------------------------------------------------------------------
+int Game::acquireTexture(const std::string &fullPath) {
+    auto it = m_textureCache.find(fullPath);
+    if (it != m_textureCache.end()) return it->second;
+
+    ImageData img;
+    if (!loadImage(fullPath, img)) {
+        BT_WARN("texture load failed, using fallback: %s", fullPath.c_str());
+        return -1;
+    }
+
+    Texture2D tex;
+    if (!tex.create(img.rgba.data(), img.width, img.height, true, true)) {
+        BT_WARN("texture upload failed, using fallback: %s", fullPath.c_str());
+        return -1;
+    }
+
+    const int index = static_cast<int>(m_textures.size());
+    m_textures.push_back(std::move(tex));
+    m_textureCache[fullPath] = index;
+    BT_INFO("texture shared: %s (%dx%d, slot %d)", fullPath.c_str(), img.width, img.height, index);
+    return index;
+}
+
+bool Game::ensureFallbackTexture() {
+    if (m_fallbackTexture.valid()) return true;
+    return m_fallbackTexture.createProceduralRock(256);
 }
 
 int Game::placeProp(int assetIndex, const Vec3 &feet, float yawDeg,
@@ -262,18 +309,116 @@ int Game::propTriangles() const {
     int total = 0;
     for (const PropInstance &p : m_props) {
         if (p.asset >= 0 && p.asset < static_cast<int>(m_models.size()))
-            total += m_models[static_cast<size_t>(p.asset)].mesh.triangleCount();
+            total += m_models[static_cast<size_t>(p.asset)].triangles;
     }
     return total;
 }
 
+// ---------------------------------------------------------------------------
+//  静态合批：把 191 个摆放实例烘成「按贴图/材质分组」的少量大网格。
+//
+//  原来每个实例一次 draw call + 一次 program/VAO/uniform 绑定（约 191 次/帧），
+//  工厂场景又全是静态的，所以可以在启动时把顶点变换到世界空间并合并：
+//    - 同贴图、同 tint 的实例进同一组；
+//    - 顶点法线按当前着色器的口径变换（uModel * n 后再归一化），画面口径不变；
+//    - 索引整体加 base 偏移，保持三角形顺序。
+//  合批后整帧只剩「每组 1 次」模型绘制，CPU 绑定开销从 191 次降到个位数。
+// ---------------------------------------------------------------------------
+bool Game::buildStaticBatches() {
+    if (m_props.empty()) return false;
+
+    struct Group {
+        int  texture = -1;
+        Vec3 tint = Vec3(1.0f, 1.0f, 1.0f);
+        std::vector<ModelVertex>  verts;
+        std::vector<unsigned int> idx;
+    };
+
+    const auto sameTint = [](const Vec3 &a, const Vec3 &b) {
+        return std::fabs(a.x - b.x) < 1e-3f &&
+               std::fabs(a.y - b.y) < 1e-3f &&
+               std::fabs(a.z - b.z) < 1e-3f;
+    };
+
+    std::vector<Group> groups;
+    groups.reserve(4);
+
+    for (const PropInstance &p : m_props) {
+        if (p.asset < 0 || p.asset >= static_cast<int>(m_models.size())) continue;
+        const ModelAsset &a = m_models[static_cast<size_t>(p.asset)];
+
+        Group *g = nullptr;
+        for (Group &candidate : groups) {
+            if (candidate.texture == a.texture && sameTint(candidate.tint, a.tint)) {
+                g = &candidate;
+                break;
+            }
+        }
+        if (!g) {
+            groups.push_back(Group{});
+            g = &groups.back();
+            g->texture = a.texture;
+            g->tint = a.tint;
+        }
+
+        const unsigned int base = static_cast<unsigned int>(g->verts.size());
+        g->verts.reserve(g->verts.size() + a.vertices.size());
+        g->idx.reserve(g->idx.size() + a.indices.size());
+
+        for (const ModelVertex &v : a.vertices) {
+            ModelVertex w = v;
+            w.pos = p.model.transformPoint(v.pos);
+            w.normal = p.model.transformDirection(v.normal).normalized();
+            g->verts.push_back(w);
+        }
+        for (unsigned int index : a.indices) {
+            g->idx.push_back(base + index);
+        }
+    }
+
+    if (groups.empty()) return false;
+
+    int totalVerts = 0;
+    int totalTris  = 0;
+    m_batches.reserve(groups.size());
+    for (Group &g : groups) {
+        StaticBatch batch;
+        batch.texture = g.texture;
+        batch.tint = g.tint;
+        batch.triangles = static_cast<int>(g.idx.size() / 3);
+
+        if (!batch.mesh.upload(g.verts, g.idx)) {
+            BT_ERR("static batch upload failed (%d verts, %d tris)",
+                   static_cast<int>(g.verts.size()), batch.triangles);
+            for (StaticBatch &done : m_batches) done.mesh.destroy();
+            m_batches.clear();
+            return false;
+        }
+
+        totalVerts += static_cast<int>(g.verts.size());
+        totalTris  += batch.triangles;
+        m_batches.push_back(std::move(batch));
+    }
+
+    BT_INFO("props batched: %d draw(s), %d verts, %d tris (from %d instances)",
+            static_cast<int>(m_batches.size()), totalVerts, totalTris, propCount());
+    return true;
+}
+
 void Game::shutdown() {
     m_props.clear();
-    for (ModelAsset &a : m_models) {
-        a.mesh.destroy();
-        a.diffuse.destroy();
-    }
+
+    for (StaticBatch &b : m_batches) b.mesh.destroy();
+    m_batches.clear();
+
+    for (ModelAsset &a : m_models) a.mesh.destroy();
     m_models.clear();
+
+    for (Texture2D &t : m_textures) t.destroy();
+    m_textures.clear();
+    m_textureCache.clear();
+    m_fallbackTexture.destroy();
+
     Mesh::shutdownShared();
 }
 
@@ -359,12 +504,30 @@ void Game::render(Renderer &renderer) {
 
     // ---------------- 导入模型（走 Mesh 自己的着色器：平行光 + 半球环境光）----------------
     // 说明：图元批次在 endFrame 才提交，这里先画模型，深度测试会保证遮挡关系正确。
-    for (const PropInstance &p : m_props) {
-        if (p.asset < 0 || p.asset >= static_cast<int>(m_models.size())) continue;
-        const ModelAsset &a = m_models[static_cast<size_t>(p.asset)];
-        a.mesh.draw(renderer.viewProj(), p.model, &a.diffuse, a.tint,
-                    renderer.brightness(), m_lightDir);
-        renderer.addDrawStats(a.mesh.triangleCount());
+    //
+    // 优先走静态合批：顶点已烘到世界空间，uModel 传单位矩阵，整帧每组只一次 draw。
+    // 合批失败时退回「每实例一次」的旧路径，保证画面不缺失。
+    if (!m_batches.empty()) {
+        const Mat4 identity;
+        for (const StaticBatch &b : m_batches) {
+            const Texture2D *tex = (b.texture >= 0 && b.texture < static_cast<int>(m_textures.size()))
+                                       ? &m_textures[static_cast<size_t>(b.texture)]
+                                       : &m_fallbackTexture;
+            b.mesh.draw(renderer.viewProj(), identity, tex, b.tint,
+                        renderer.brightness(), m_lightDir);
+            renderer.addDrawStats(b.triangles);
+        }
+    } else {
+        for (const PropInstance &p : m_props) {
+            if (p.asset < 0 || p.asset >= static_cast<int>(m_models.size())) continue;
+            const ModelAsset &a = m_models[static_cast<size_t>(p.asset)];
+            const Texture2D *tex = (a.texture >= 0 && a.texture < static_cast<int>(m_textures.size()))
+                                       ? &m_textures[static_cast<size_t>(a.texture)]
+                                       : &m_fallbackTexture;
+            a.mesh.draw(renderer.viewProj(), p.model, tex, a.tint,
+                        renderer.brightness(), m_lightDir);
+            renderer.addDrawStats(a.triangles);
+        }
     }
 }
 

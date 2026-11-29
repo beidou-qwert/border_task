@@ -46,7 +46,10 @@ set SRC=%SRC% %ROOT%\src\ui\shell_modern.cpp
 echo [build] compiling border_task ...
 rem 注意：assimp 只有 libassimp.dll.a（无 libassimp.a），-static 下 -lassimp 找不到它，
 rem       所以这里用完整路径显式链接导入库。
-g++ -std=c++17 -O2 -static -Wall -Wextra %SRC% -o "%OUT%" ^
+rem -mwindows + -Wl,-e,mainCRTStartup：改用 Windows 子系统（双击不弹黑窗），
+rem 但仍以标准 main() 为入口，命令行自测参数（--autotest/--uitest）照常可用。
+rem 日志在无控制台时可通过 --log-file 落盘。
+g++ -std=c++17 -O2 -static -Wall -Wextra -mwindows -Wl,-e,mainCRTStartup %SRC% -o "%OUT%" ^
     -lopengl32 -lgdi32 -luser32 -lwinmm -lgdiplus ^
     "%UCRT64%\lib\libassimp.dll.a"
 if errorlevel 1 (

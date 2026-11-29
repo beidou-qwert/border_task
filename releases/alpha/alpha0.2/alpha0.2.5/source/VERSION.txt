@@ -1,0 +1,8 @@
+version=alpha0.2.5
+stage=alpha
+core=alpha0.2
+kind=incr
+patch=5
+built=2026-11-29 15:07:03
+compiler=g++ (MSYS2 UCRT64)
+note=启动更干净，帧率更稳：双击不再弹黑窗，场景绘制更省，稳定 60 帧

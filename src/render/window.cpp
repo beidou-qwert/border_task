@@ -93,6 +93,13 @@ bool Window::create(const WindowDesc &desc, Input *input) {
     m_width  = desc.width;
     m_height = desc.height;
 
+    // 显示器刷新率：用于判断垂直同步是否已足以锁定 60 帧
+    DEVMODEW dm = {};
+    dm.dmSize = sizeof(dm);
+    if (EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &dm) && dm.dmDisplayFrequency > 1) {
+        m_refreshHz = static_cast<int>(dm.dmDisplayFrequency);
+    }
+
     if (!bootstrapWGL()) {
         BT_ERR("WGL bootstrap failed: no wglCreateContextAttribsARB (driver too old?)");
         return false;
@@ -132,6 +139,7 @@ bool Window::create(const WindowDesc &desc, Input *input) {
             m_width, m_height,
             reinterpret_cast<const char *>(glGetString(GL_VERSION)),
             reinterpret_cast<const char *>(glGetString(0x8B8C /* GL_SHADING_LANGUAGE_VERSION */)));
+    BT_INFO("display refresh: %d Hz  vsync=%s", m_refreshHz, m_vsync ? "on" : "off");
     return true;
 }
 
@@ -239,8 +247,17 @@ bool Window::buildGLContext() {
     }
 
     gl::loadAll(openglModule());
-    if (gl::wglSwapIntervalEXT) gl::wglSwapIntervalEXT(1);   // 垂直同步
+    if (gl::wglSwapIntervalEXT) {
+        gl::wglSwapIntervalEXT(1);   // 垂直同步：无撕裂，且 60Hz 屏天然锁 60
+        m_vsync = true;
+    }
     return true;
+}
+
+void Window::setVsync(bool on) {
+    if (!gl::wglSwapIntervalEXT) return;
+    gl::wglSwapIntervalEXT(on ? 1 : 0);
+    m_vsync = on;
 }
 
 void Window::destroy() {
