@@ -34,7 +34,7 @@
 #include "../render/ui_renderer.h"
 #include "../render/font.h"
 #include "../game/game.h"
-#include "../ui/shell.h"
+#include "../ui/shell_modern.h"
 
 using namespace bt;
 
@@ -260,7 +260,7 @@ int main(int argc, char **argv) {
     renderer.setBrightness(settings.brightness);
     audio.setVolume(settings.volume);
 
-    Shell shell;
+    ShellModern shell;
     if (!shell.init(settings, &audio)) {
         BT_ERR("shell init failed - aborting");
         ui.shutdown();
@@ -319,10 +319,10 @@ int main(int argc, char **argv) {
         int mouseY = window.mouseY();
         if (autoTest.enabled && autoTest.uiMode && w > 0 && h > 0) {
             // 界面自测：把指针停到控件中心，让截图里能看到悬停反馈。
-            // 控件位置直接问 Shell 要，别再抄一份常量 —— 抄了迟早对不上。
+            // 控件位置直接问 ShellModern 要，别再抄一份常量 —— 抄了迟早对不上。
             const Rect target = (autoTest.uiStage() == 0)
-                                    ? Shell::menuButtonRect(0, w, h)
-                                    : Shell::settingsSliderRect(0, w, h);
+                                    ? ShellModern::menuButtonRect(0, w, h)
+                                    : ShellModern::settingsSliderRect(0, w, h);
             mouseX = static_cast<int>(target.centerX());
             mouseY = static_cast<int>(target.centerY());
         }

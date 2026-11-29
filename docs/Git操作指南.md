@@ -13,7 +13,7 @@
 |---|---|---|
 | 提交信息正文 | **全中文** | `chore: 建立仓库基线（alpha0.2.2 状态）` |
 | 标签注解 | **全中文** | `训练场摆放 3 块岩石，玩家不能穿过` |
-| 作者名 | 双语 | `FURROW (犁沟) <elxiaochao0204@outlook.com>` |
+| 作者名 | 单语 | `BORDER TASK <elxiaochao0204@outlook.com>` |
 | 文档 / 代码注释 | **全中文** | 本文件 |
 
 **唯一的英文例外**，以及它们为什么必须例外：
@@ -38,7 +38,7 @@
 | 仓库位置 | `D:\border_task` |
 | 主分支 | `main`，**已有提交历史**（基线提交 `24b040d`，2026-10-07） |
 | 已设配置 | `core.quotepath=false`、`core.longpaths=true`、`init.defaultBranch=main`、`core.editor=code --wait` |
-| 提交身份 | **仓库级**（`--local`）：`FURROW <elxiaochao0204@outlook.com>`。全局身份仍为空，不污染其他项目 |
+| 提交身份 | **仓库级**（`--local`）：`BORDER TASK <elxiaochao0204@outlook.com>`。全局身份仍为空，不污染其他项目 |
 | 已有标签 | `alpha0.2.2`、`core-alpha0.2` |
 
 > ℹ️ 本机 VS Code **已于 2026-10 重装成功**：`Code.exe` 回归、`new_Code.exe` 消失、
@@ -64,7 +64,7 @@
 
 ```bash
 # 身份：只写本仓库，不动全局
-git config --local user.name  "FURROW"
+git config --local user.name  "BORDER TASK"
 git config --local user.email "elxiaochao0204@outlook.com"
 
 # 编辑器（VS Code 重装后已可用）

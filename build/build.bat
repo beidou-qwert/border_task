@@ -1,7 +1,7 @@
 @echo off
 rem ===========================================================================
 rem  build.bat - border_task 构建脚本
-rem  工具链：MSYS2 MinGW-w64 g++（《技术架构设计文档》协作基线）
+rem  工具链：MSYS2 UCRT64 g++（《技术架构设计文档》协作基线）
 rem  主程序仍用 -static（libstdc++/libgcc 静态进 EXE，少带两个 DLL）；
 rem  assimp 与 gdiplus 走导入库，运行期需要随包分发下列 DLL：
 rem    libassimp-6.dll      模型导入（Assimp 6，动态库包，无静态版）
@@ -15,8 +15,8 @@ rem    build\install.exe       安装程序（部署到每个版本目录的 ins
 rem ===========================================================================
 setlocal
 
-set "PATH=C:\msys64\mingw64\bin;%PATH%"
-set "MINGW=C:\msys64\mingw64\bin"
+set "PATH=C:\msys64\ucrt64\bin;%PATH%"
+set "UCRT64=C:\msys64\ucrt64\bin"
 set "ROOT=%~dp0.."
 
 rem ---------------------------------------------------------------- 游戏本体
@@ -41,14 +41,14 @@ set SRC=%SRC% %ROOT%\src\game\world.cpp
 set SRC=%SRC% %ROOT%\src\game\player.cpp
 set SRC=%SRC% %ROOT%\src\game\enemy.cpp
 set SRC=%SRC% %ROOT%\src\game\game.cpp
-set SRC=%SRC% %ROOT%\src\ui\shell.cpp
+set SRC=%SRC% %ROOT%\src\ui\shell_modern.cpp
 
 echo [build] compiling border_task ...
 rem 注意：assimp 只有 libassimp.dll.a（无 libassimp.a），-static 下 -lassimp 找不到它，
 rem       所以这里用完整路径显式链接导入库。
 g++ -std=c++17 -O2 -static -Wall -Wextra %SRC% -o "%OUT%" ^
     -lopengl32 -lgdi32 -luser32 -lwinmm -lgdiplus ^
-    "%MINGW%\lib\libassimp.dll.a"
+    "%UCRT64%\lib\libassimp.dll.a"
 if errorlevel 1 (
     echo [build] FAILED ^(border_task^)
     exit /b 1
@@ -58,7 +58,7 @@ echo [build] OK -^> %OUT%
 rem ---------------------------------------------------------------- 运行期 DLL
 echo [build] deploying runtime DLLs ...
 for %%D in (libassimp-6 libminizip-1 zlib1 libbz2-1 libstdc++-6 libgcc_s_seh-1 libwinpthread-1) do (
-    copy /Y "%MINGW%\%%D.dll" "%ROOT%\build\" >nul
+    copy /Y "%UCRT64%\%%D.dll" "%ROOT%\build\" >nul
 )
 echo [build] OK -^> runtime DLLs
 
