@@ -37,7 +37,7 @@
 
 namespace {
 
-const wchar_t *kDefaultBase = L"https://bordertask.infinityfree.io/";
+const wchar_t *kDefaultBase = L"https://bordertask.pages.dev/";
 const char    *kMaster = "BORDER TASK|btpkg|2026|launcher|v1";
 
 const wchar_t *kDlls[] = {

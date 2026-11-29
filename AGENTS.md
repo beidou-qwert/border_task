@@ -18,7 +18,7 @@
 | 工具链 | MSYS2 **UCRT64** `g++ 16.2.0`，`-std=c++17 -O2 -static`（⚠ `mingw64` 前缀已移除，见 §2.1） |
 | 当前版本 | **alpha0.2.6**（核心版本 **alpha0.2**） |
 | 源码规模 | 47 个 `.cpp/.h`，约 5906 行（2026-11-29 实测） |
-| Git | 分支 `main`，17 个提交，标签 `alpha0.2.2` / `alpha0.2.3` / `alpha0.2.4` / `alpha0.2.5` / `alpha0.2.6` / `core-alpha0.2` |
+| Git | 分支 `main`，18 个提交，标签 `alpha0.2.2` / `alpha0.2.3` / `alpha0.2.4` / `alpha0.2.5` / `alpha0.2.6` / `core-alpha0.2` |
 | 最近构建 | `build/border_task.exe`（2026-11-29），自测 `exit=0`，**稳定 60 fps（draws=5）** |
 | 工作区状态 | 🟢 **已入库**：0.2.4 / 0.2.5 / 0.2.6 + `web/` 已提交；仅 `unused model/` 未跟踪 |
 
@@ -286,7 +286,7 @@ git check-attr -a assets/normalized/models/rock_face_02/rock_face_02.bin   # 应
 | 0 | 现代风格 UI 接入 | ✅ **已完成**（alpha0.2.4）。`UITest/` 原型已迁入 `src/ui/shell_modern.*`；旧 `shell.*` 保留待删 |
 | 1 | `rock_face_02` 石头模型 | **已弃用**（alpha0.2.3）。不再载入，缺贴图告警随之消失；资产仍留在磁盘，是否删除待用户确认 |
 | 2 | 域名 `furrow.eu.org` | EU.org 账号注册中。**DNS 供应商未定**：ClouDNS 反复建区失败已弃用；HE (`dns.he.net`) 按 IP 拦截（国内需加速器 → 出口变机房 IP → 触发反滥用）已弃用。候选：**DNSPod / 腾讯云**（国内直连 200，需实名） |
-| 3 | 网站 `web/` | ✅ **已创建**（2026-11-29）。启动器 ZIP + `versions.txt` + 加密 `.btpkg`；生成器 `tools/packager/make_btpkg.py`、`tools/launcher/package_launcher.py`；托管 InfinityFree。规范见 `docs/网站分发规范.md` |
+| 3 | 网站 `web/` | ✅ **已创建**（2026-11-29）。启动器 ZIP + `versions.txt` + 加密 `.btpkg`；生成器 `tools/packager/make_btpkg.py`、`tools/launcher/package_launcher.py`；当前托管 **Cloudflare Pages**（`https://bordertask.pages.dev/`），InfinityFree 仅旧入口。规范见 `docs/网站分发规范.md` |
 | 4 | Kenney 工厂套件 434 文件 | **部分接入**：17 个模块进了 `assets/normalized/models/kenney_factory/`（alpha0.2.3） |
 | 5 | TPK 加密资源包 | **未实现**。`tools/packer/` 仍为空占位；当前 `.btpkg` 是启动器安装包格式（AES-GCM + zlib），不是 TPK |
 | 6 | 联机 / Lua 脚本 | **未实现**。`src/network/`、`src/script/` 为空目录 |
@@ -309,7 +309,7 @@ git check-attr -a assets/normalized/models/rock_face_02/rock_face_02.bin   # 应
 | `docs/版本发布规范.md` | 版本号规则、发布目录结构 |
 | `docs/Git操作指南.md` | 分区、提交信息前缀、标签、发版全流程、后悔药 |
 | `docs/网站与分发规划.md` | 域名 / DNS / 托管四层规划，含 EU.org 填表卡与踩坑记录 |
-| `docs/网站分发规范.md` | **网站与下载包的唯一执行规范**：启动器 ZIP、`.btpkg` 格式、`versions.txt`、InfinityFree 上传约束 |
+| `docs/网站分发规范.md` | **网站与下载包的唯一执行规范**：启动器 ZIP、`.btpkg` 格式、`versions.txt`、Cloudflare Pages 上传；InfinityFree 旧约束仅作历史参考 |
 | `docs/开发变更记录.md` | **每次改动必须追加**：目标、文件级明细、验证结果、遗留项 |
 | `engine/`（14 篇） | **引擎内部资料**：架构总览、7 个子系统、编码规范、12 条 ADR、构建工具链、术语表。**不放代码源文件，也不进发布包** |
 

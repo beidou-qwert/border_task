@@ -27,7 +27,7 @@ README = """BORDER TASK 启动器
 3. 在列表里选择版本，点“下载并安装”。
 4. 同目录的 7 个 DLL 是游戏运行组件，不要删除。
 
-启动器会从 https://bordertask.infinityfree.io/ 拉取版本清单与安装包。
+启动器会从 https://bordertask.pages.dev/ 拉取版本清单与安装包。
 """
 
 
