@@ -301,9 +301,23 @@ void postError(const std::wstring &msg) {
 void fetchManifestThread() {
     std::vector<unsigned char> data;
     std::wstring err;
-    if (!httpGet(g_base + L"versions.txt", data, err)) { postError(L"获取版本清单失败：" + err); return; }
-    if (!parseManifest(data, err)) { postError(err); return; }
-    PostMessageW(g_hwnd, WM_APP_VERSIONS, 0, 0);
+    bool ok = httpGet(g_base + L"versions.txt", data, err) && parseManifest(data, err);
+    bool fallbackHttp = false;
+
+    // InfinityFree 免费主机的 HTTPS 可能返回验证页而不是文件；
+    // 若 HTTPS 拿不到有效清单，自动改用 HTTP（包本身仍是 AES-GCM 加密的）。
+    if (!ok && g_base.rfind(L"https://", 0) == 0) {
+        g_base = L"http://" + g_base.substr(8);
+        data.clear();
+        err.clear();
+        ok = httpGet(g_base + L"versions.txt", data, err) && parseManifest(data, err);
+        fallbackHttp = ok;
+    }
+    if (!ok) {
+        postError(L"获取版本清单失败：" + err);
+        return;
+    }
+    PostMessageW(g_hwnd, WM_APP_VERSIONS, fallbackHttp ? 1 : 0, 0);
 }
 
 bool safeRelative(const std::wstring &rel) {
@@ -467,7 +481,7 @@ void updateSummary() {
     SetWindowTextW(g_summary, buf);
 }
 
-void populateVersions() {
+void populateVersions(bool httpFallback) {
     SendMessageW(g_list, LB_RESETCONTENT, 0, 0);
     {
         std::lock_guard<std::mutex> lock(g_mutex);
@@ -483,7 +497,9 @@ void populateVersions() {
     }
     EnableWindow(g_list, TRUE);
     EnableWindow(g_install, TRUE);
-    SetWindowTextW(g_status, L"版本列表已加载，选择版本后点“下载并安装”。");
+    SetWindowTextW(g_status, httpFallback
+        ? L"版本列表已加载（HTTPS 不可用，已回退 HTTP）。"
+        : L"版本列表已加载，选择版本后点“下载并安装”。");
     updateSummary();
 }
 
@@ -582,7 +598,7 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
 
     case WM_APP_VERSIONS:
-        populateVersions();
+        populateVersions(wp != 0);
         return 0;
 
     case WM_APP_PROGRESS:
@@ -619,15 +635,16 @@ bool selftest(const std::wstring &base, const std::wstring &outPath) {
     g_base = base;
     std::vector<unsigned char> data;
     std::wstring err;
-    if (!httpGet(g_base + L"versions.txt", data, err)) {
+    bool ok = httpGet(g_base + L"versions.txt", data, err) && parseManifest(data, err);
+    if (!ok && g_base.rfind(L"https://", 0) == 0) {
+        g_base = L"http://" + g_base.substr(8);
+        data.clear();
+        err.clear();
+        ok = httpGet(g_base + L"versions.txt", data, err) && parseManifest(data, err);
+    }
+    if (!ok) {
         FILE *f = _wfopen(outPath.c_str(), L"wb");
         if (f) { fwprintf(f, L"FAIL manifest %ls\n", err.c_str()); fclose(f); }
-        return false;
-    }
-    std::wstring perr;
-    if (!parseManifest(data, perr)) {
-        FILE *f = _wfopen(outPath.c_str(), L"wb");
-        if (f) { fwprintf(f, L"FAIL parse %ls\n", perr.c_str()); fclose(f); }
         return false;
     }
     FILE *f = _wfopen(outPath.c_str(), L"wb");
