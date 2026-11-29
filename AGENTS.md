@@ -18,7 +18,7 @@
 | 工具链 | MSYS2 **UCRT64** `g++ 16.2.0`，`-std=c++17 -O2 -static`（⚠ `mingw64` 前缀已移除，见 §2.1） |
 | 当前版本 | **alpha0.2.6**（核心版本 **alpha0.2**） |
 | 源码规模 | 47 个 `.cpp/.h`，约 5906 行（2026-11-29 实测） |
-| Git | 分支 `main`，15 个提交，标签 `alpha0.2.2` / `alpha0.2.3` / `alpha0.2.4` / `alpha0.2.5` / `alpha0.2.6` / `core-alpha0.2` |
+| Git | 分支 `main`，16 个提交，标签 `alpha0.2.2` / `alpha0.2.3` / `alpha0.2.4` / `alpha0.2.5` / `alpha0.2.6` / `core-alpha0.2` |
 | 最近构建 | `build/border_task.exe`（2026-11-29），自测 `exit=0`，**稳定 60 fps（draws=5）** |
 | 工作区状态 | 🟢 **已入库**：0.2.4 / 0.2.5 / 0.2.6 + `web/` 已提交；仅 `unused model/` 未跟踪 |
 

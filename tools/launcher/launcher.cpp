@@ -198,7 +198,7 @@ bool httpGet(const std::wstring &url, std::vector<unsigned char> &out, std::wstr
     const bool https = (uc.nScheme == INTERNET_SCHEME_HTTPS);
     const INTERNET_PORT port = uc.nPort ? uc.nPort : (https ? INTERNET_DEFAULT_HTTPS_PORT : INTERNET_DEFAULT_HTTP_PORT);
 
-    HINTERNET session = WinHttpOpen(L"BORDER TASK Launcher/1.0",
+    HINTERNET session = WinHttpOpen(L"Mozilla/5.0 (Windows NT 10.0; Win64; x64) BORDER TASK Launcher/1.0",
                                     WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
                                     WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!session) { err = L"WinHTTP 初始化失败"; return false; }
@@ -207,10 +207,18 @@ bool httpGet(const std::wstring &url, std::vector<unsigned char> &out, std::wstr
     HINTERNET connect = WinHttpConnect(session, host.c_str(), port, 0);
     HINTERNET request = connect
         ? WinHttpOpenRequest(connect, L"GET", path.c_str(), nullptr, WINHTTP_NO_REFERER,
-                             WINHTTP_DEFAULT_ACCEPT_TYPES, https ? WINHTTP_FLAG_SECURE : 0)
+                             WINHTTP_DEFAULT_ACCEPT_TYPES, (https ? WINHTTP_FLAG_SECURE : 0) | WINHTTP_FLAG_REFRESH)
         : nullptr;
 
     bool ok = false;
+    if (request) {
+        DWORD decompress = WINHTTP_DECOMPRESSION_FLAG_ALL;
+        WinHttpSetOption(request, WINHTTP_OPTION_DECOMPRESSION, &decompress, sizeof(decompress));
+        DWORD redirect = WINHTTP_OPTION_REDIRECT_POLICY_ALWAYS;
+        WinHttpSetOption(request, WINHTTP_OPTION_REDIRECT_POLICY, &redirect, sizeof(redirect));
+        WinHttpAddRequestHeaders(request, L"Referer: https://bordertask.infinityfree.io/\r\n",
+                                 (DWORD)-1, WINHTTP_ADDREQ_FLAG_ADD);
+    }
     if (request && WinHttpSendRequest(request, WINHTTP_NO_ADDITIONAL_HEADERS, 0, nullptr, 0, 0, 0)
         && WinHttpReceiveResponse(request, nullptr)) {
         DWORD status = 0, len = sizeof(status);
@@ -363,12 +371,51 @@ std::wstring defaultInstallPath() {
     return join(exeDir(), L"BORDER_TASK");
 }
 
+bool downloadPackage(const Version &v, std::vector<unsigned char> &pkg, std::wstring &err) {
+    std::vector<std::wstring> urls;
+    urls.push_back(v.url);
+    if (v.url.rfind(L"http://", 0) == 0) {
+        urls.push_back(L"https://" + v.url.substr(7));
+    } else if (v.url.rfind(L"https://", 0) == 0) {
+        urls.push_back(L"http://" + v.url.substr(8));
+    }
+
+    std::wstring last = L"下载失败";
+    for (const std::wstring &url : urls) {
+        pkg.clear();
+        std::wstring e;
+        if (!httpGet(url, pkg, e)) {
+            last = L"下载失败：" + e;
+            continue;
+        }
+        if (v.size && pkg.size() != v.size) {
+            wchar_t buf[512];
+            swprintf(buf, 512, L"下载大小与清单不一致（期望 %llu，实际 %llu）",
+                     (unsigned long long)v.size, (unsigned long long)pkg.size());
+            last = buf;
+            std::string head(pkg.begin(), pkg.begin() + (pkg.size() < 256 ? pkg.size() : 256));
+            if (head.find("<html") != std::string::npos || head.find("<HTML") != std::string::npos ||
+                head.find("aes.js") != std::string::npos) {
+                last += L"\n服务器返回的是网页/验证页，不是安装包。";
+            }
+            continue;
+        }
+        const std::string hash = sha256Hex(pkg);
+        if (!v.sha.empty() && hash != v.sha) {
+            last = L"安装包 SHA-256 校验失败";
+            continue;
+        }
+        return true;
+    }
+    err = last;
+    return false;
+}
+
 bool installPackage(const Version &v, const std::wstring &target, std::wstring &err) {
     std::vector<unsigned char> pkg;
-    if (!httpGet(v.url, pkg, err)) { err = L"下载失败：" + err; return false; }
+    if (!downloadPackage(v, pkg, err)) return false;
     PostMessageW(g_hwnd, WM_APP_PROGRESS, 15, 0);
 
-    if (v.size && pkg.size() != v.size) { err = L"下载大小与清单不一致"; return false; }
     const std::string hash = sha256Hex(pkg);
     if (!v.sha.empty() && hash != v.sha) { err = L"安装包 SHA-256 校验失败"; return false; }
     PostMessageW(g_hwnd, WM_APP_PROGRESS, 25, 0);
