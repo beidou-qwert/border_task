@@ -60,3 +60,7 @@ desktop.ini
 
 # ---------- 本地 agent 记忆（不属于项目产物）----------
 /.workbuddy/
+
+# ---------- 网站生成物（由 tools/web 重新生成，不入库）----------
+web/downloads/
+web/.build/
