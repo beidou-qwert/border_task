@@ -47,4 +47,9 @@ struct Model {
 // 导入任意 Assimp 支持的格式（glTF / glb / OBJ / FBX / DAE …）
 bool loadModel(const std::string &path, Model &out);
 
+// 从内存导入（用于落盘加密资源；logicalName 只用于日志和扩展名判定）
+bool loadModelFromMemory(const std::string &logicalName,
+                         const std::vector<unsigned char> &data,
+                         Model &out);
+
 } // namespace bt

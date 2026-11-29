@@ -133,28 +133,12 @@ void walk(const aiScene *scene, const aiNode *node, const Mat4 &parent,
         walk(scene, node->mChildren[c], xform, out, usedMaterials);
 }
 
-} // namespace
-
-bool loadModel(const std::string &path, Model &out) {
-    out = Model{};
-    out.sourcePath = path;
-
-    if (!paths::fileExists(path)) {
-        BT_ERR("model: file not found: %s", path.c_str());
-        return false;
-    }
-
-    const aiScene *scene = aiImportFile(path.c_str(), kImportFlags);
-    if (!scene) {
-        BT_ERR("model: assimp import failed for '%s': %s", path.c_str(), aiGetErrorString());
-        return false;
-    }
-
+bool finishScene(const aiScene *scene, const std::string &logicalName, Model &out) {
     std::vector<unsigned int> usedMaterials;
     walk(scene, scene->mRootNode, Mat4(), out, usedMaterials);
 
     if (out.vertices.empty() || out.indices.size() < 3) {
-        BT_ERR("model: '%s' contains no triangle geometry", path.c_str());
+        BT_ERR("model: '%s' contains no triangle geometry", logicalName.c_str());
         aiReleaseImport(scene);
         return false;
     }
@@ -178,17 +162,19 @@ bool loadModel(const std::string &path, Model &out) {
         if (v.pos.z > out.boundsMax.z) out.boundsMax.z = v.pos.z;
     }
 
-    out.meshKind = extensionOf(path);
+    out.meshKind = extensionOf(logicalName);
     out.ok = true;
 
     const Vec3 sz = out.size();
     BT_INFO("model '%s': %d verts, %d tris, bbox %.2f x %.2f x %.2f m",
-            path.c_str(), static_cast<int>(out.vertices.size()),
+            logicalName.c_str(), static_cast<int>(out.vertices.size()),
             out.triangleCount(), sz.x, sz.y, sz.z);
     BT_INFO("model baseColor=(%.2f %.2f %.2f) metallic=%.2f roughness=%.2f",
             out.baseColor.x, out.baseColor.y, out.baseColor.z, out.metallic, out.roughness);
     if (!out.diffuseTexture.empty()) {
-        if (paths::fileExists(out.diffuseTexture))
+        const bool havePlain = paths::fileExists(out.diffuseTexture);
+        const bool haveEnc = paths::fileExists(paths::resolveAsset(out.diffuseTexture + ".bta"));
+        if (havePlain || haveEnc)
             BT_INFO("model diffuse map: %s", out.diffuseTexture.c_str());
         else
             BT_WARN("model diffuse map MISSING: %s", out.diffuseTexture.c_str());
@@ -200,6 +186,48 @@ bool loadModel(const std::string &path, Model &out) {
         BT_WARN("model has no diffuse texture reference (will use flat tint + lighting)");
     }
     return true;
+}
+
+} // namespace
+
+bool loadModel(const std::string &path, Model &out) {
+    out = Model{};
+    out.sourcePath = path;
+
+    if (!paths::fileExists(path)) {
+        BT_ERR("model: file not found: %s", path.c_str());
+        return false;
+    }
+
+    const aiScene *scene = aiImportFile(path.c_str(), kImportFlags);
+    if (!scene) {
+        BT_ERR("model: assimp import failed for '%s': %s", path.c_str(), aiGetErrorString());
+        return false;
+    }
+    return finishScene(scene, path, out);
+}
+
+bool loadModelFromMemory(const std::string &logicalName,
+                         const std::vector<unsigned char> &data,
+                         Model &out) {
+    out = Model{};
+    out.sourcePath = logicalName;
+
+    if (data.empty() || data.size() > 0xffffffffu) {
+        BT_ERR("model: invalid memory asset size: %s", logicalName.c_str());
+        return false;
+    }
+
+    const std::string hint = extensionOf(logicalName);
+    const aiScene *scene = aiImportFileFromMemory(
+        reinterpret_cast<const char *>(data.data()),
+        static_cast<unsigned int>(data.size()), kImportFlags, hint.c_str());
+    if (!scene) {
+        BT_ERR("model: assimp memory import failed for '%s': %s",
+               logicalName.c_str(), aiGetErrorString());
+        return false;
+    }
+    return finishScene(scene, logicalName, out);
 }
 
 } // namespace bt

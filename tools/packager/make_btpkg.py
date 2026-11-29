@@ -84,7 +84,7 @@ def collect(v: str, out_dir: str) -> tuple[list[tuple[str, bytes]], str]:
     shutil.rmtree(out_dir, ignore_errors=True)
     os.makedirs(out_dir, exist_ok=True)
 
-    def copy_payload(payload: str) -> None:
+    def copy_payload(payload: str, encrypted_assets_only: bool) -> None:
         # 只要 bin/border_task.exe 与 assets，DLL 由启动器提供
         for sub in ("bin", "assets"):
             src = os.path.join(payload, sub)
@@ -100,14 +100,21 @@ def collect(v: str, out_dir: str) -> tuple[list[tuple[str, bytes]], str]:
                         continue
                     if name.lower() in ("install.log", "thumbs.db", ".ds_store"):
                         continue
+                    rel_asset = "assets/" + ("" if rel == "." else rel.replace("\\", "/") + "/") + name
+                    if encrypted_assets_only and sub == "assets":
+                        # 0.2.7+：发布包只带 .bta 密文，不带任何明文模型/贴图
+                        if not (rel_asset.startswith("assets/normalized/models/grassland/")
+                                and name.endswith(".bta")):
+                            continue
                     shutil.copy2(os.path.join(base, name), os.path.join(dst_dir, name))
 
-    copy_payload(os.path.join(core, "installer", "payload"))
+    encrypted_only = parse(v) >= (0, 2, 7)
+    copy_payload(os.path.join(core, "installer", "payload"), encrypted_only)
     for iz in range(1, z + 1):
         payload = os.path.join(version_dir(f"alpha{x}.{y}.{iz}"), "installer", "payload")
         if not os.path.isdir(payload):
             raise SystemExit(f"increment missing: alpha{x}.{y}.{iz}")
-        copy_payload(payload)
+        copy_payload(payload, encrypted_only)
 
     notes = os.path.join(version_dir(v), "installer", "RELEASE_NOTES.txt")
     if os.path.isfile(notes):

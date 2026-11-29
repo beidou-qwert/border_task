@@ -1,0 +1,8 @@
+version=alpha0.2.7
+stage=alpha
+core=alpha0.2
+kind=incr
+patch=7
+built=2026-11-29 21:57:28
+compiler=g++ (MSYS2 UCRT64)
+note=模型与贴图落盘加密，运行时在内存解密

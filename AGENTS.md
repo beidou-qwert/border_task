@@ -16,11 +16,11 @@
 | ⚠️ 别认错目录 | 项目只在 `D:\border_task`。`D:\game\WorkBuddy\2026-09-06-15-57-23` 里的 `game/` 是 2026-09-13 的化石，别碰 |
 | 技术路线 | **C++17 从零裸写**，Win32 + OpenGL 3.3 core，**禁用任何商业引擎** |
 | 工具链 | MSYS2 **UCRT64** `g++ 16.2.0`，`-std=c++17 -O2 -static`（⚠ `mingw64` 前缀已移除，见 §2.1） |
-| 当前版本 | **alpha0.2.6**（核心版本 **alpha0.2**） |
-| 源码规模 | 47 个 `.cpp/.h`，约 5906 行（2026-11-29 实测） |
-| Git | 分支 `main`，18 个提交，标签 `alpha0.2.2` / `alpha0.2.3` / `alpha0.2.4` / `alpha0.2.5` / `alpha0.2.6` / `core-alpha0.2` |
+| 当前版本 | **alpha0.2.7**（核心版本 **alpha0.2**） |
+| 源码规模 | 49 个 `.cpp/.h`，约 6133 行（2026-11-29 实测） |
+| Git | 分支 `main`，19 个提交，标签 `alpha0.2.2` / `alpha0.2.3` / `alpha0.2.4` / `alpha0.2.5` / `alpha0.2.6` / `alpha0.2.7` / `core-alpha0.2` |
 | 最近构建 | `build/border_task.exe`（2026-11-29），自测 `exit=0`，**稳定 60 fps（draws=5）** |
-| 工作区状态 | 🟢 **已入库**：0.2.4 / 0.2.5 / 0.2.6 + `web/` 已提交；仅 `unused model/` 未跟踪 |
+| 工作区状态 | 🟢 **已入库**：0.2.4–0.2.7 + `web/` 已提交；仅 `unused model/` 未跟踪 |
 
 ---
 
@@ -62,11 +62,12 @@ $R/src/render/gl_api.cpp $R/src/render/window.cpp $R/src/render/renderer.cpp \
 $R/src/render/ui_renderer.cpp $R/src/render/uigfx.cpp $R/src/render/font.cpp \
 $R/src/render/texture.cpp $R/src/render/mesh.cpp \
 $R/src/resource/model_loader.cpp $R/src/resource/image_loader.cpp \
+$R/src/resource/asset_vault.cpp \
 $R/src/physics/physics.cpp $R/src/game/world.cpp $R/src/game/player.cpp \
 $R/src/game/enemy.cpp $R/src/game/game.cpp $R/src/ui/shell_modern.cpp"
 
 g++ -std=c++17 -O2 -static -Wall -Wextra -mwindows -Wl,-e,mainCRTStartup $SRC -o "build/border_task.exe" \
-    -lopengl32 -lgdi32 -luser32 -lwinmm -lgdiplus \
+    -lopengl32 -lgdi32 -luser32 -lwinmm -lgdiplus -lbcrypt -lshlwapi \
     "C:/msys64/ucrt64/lib/libassimp.dll.a"
 ```
 
@@ -114,18 +115,19 @@ cd /d/border_task/build
 ./border_task.exe --autotest 2 --shots 1,2 --shotdir /some/dir --log-file shots.log
 ```
 
-**健康基线**（2026-11-29 构建，alpha0.2.6）：
+**健康基线**（2026-11-29 构建，alpha0.2.7）：
 ```
-version    : alpha0.2.6   (core version: alpha0.2)
+version    : alpha0.2.7   (core version: alpha0.2)
 GL version : 3.3.0
 props ready: 4 model(s), 4 instance(s), 126956 tris total, 5 collision box(es)
 props batched: 4 draw(s), 171698 verts, 126956 tris (from 4 instances)
 world 'alpha-0.2 grassland' ready: 5 collision box(es), 4 enemies, 4 props (126956 tris)
-fps=60.3  frame_ms avg=16.45 p99=17.14 max=17.19 over17=0  draws=5  tris=127148 ...
+fps=60.3  frame_ms avg=16.30 p99=16.60 max=16.61 over17=0  draws=5  tris=127148 ...
 bye.
 ```
 **当前启动无 WARN / ERR**。
 - **稳定 60 帧**：240Hz 屏上也不再跑到 240；`draws=5` 是地面 + 树干/树枝/树叶 + 图元批次。
+- 模型/贴图日志为 `(memory)`：`asset_vault` 读 `.bta` 后在内存解密，Assimp/GDI+ 直接从内存解析，不落临时文件。
 - `--uncapped` 只用于测原始性能（本机 2000+ fps），**不要**把它当成玩家默认行为。
 - `--uitest` 走主菜单 → 设置页，`ui_quads=270`、`ui_draws=8`；截图写盘会带来一次 ~50ms 抖动，属测试开销。
 
@@ -137,7 +139,7 @@ bye.
 |---|---|---|
 | `src/core/` | 12 | `main.cpp`(541) 生命周期与主循环、`config` 配置、`audio` 音频、**`paths` 资源根解析（锚定 EXE 位置，不跟 cwd 走）**、`version.h` 版本号、`log` 日志（可落盘）、`input` 输入、`math3d` 向量/矩阵、**`frame_pacer.h` 60 帧调度** |
 | `src/render/` | 17 | `window` Win32+GL 上下文与刷新率/垂直同步、`gl_api` 函数指针加载、`renderer` 顶点色图元批次、`ui_renderer` 2D UI 批次、`uigfx` UI 图形、`font` **GDI 点阵字体**、`texture` 纹理、`mesh` 带光照的模型网格、`camera` |
-| `src/resource/` | 4 | `model_loader` **Assimp C 接口封装**、`image_loader` GDI+ 解码 |
+| `src/resource/` | 6 | `model_loader` **Assimp C 接口封装（文件 / 内存）**、`image_loader` GDI+ 解码（文件 / 内存）、`asset_vault` **`.bta` AES-GCM 内存解密** |
 | `src/physics/` | 2 | 静态 AABB + 玩家碰撞（**过渡实现，别在这上面堆功能**） |
 | `src/game/` | 8 | `world` 场景与静态盒注册、`player` 玩家、`enemy` 敌人、`game` 装配与道具摆放 |
 | `src/ui/` | 4 | `shell_modern.cpp`(581) **当前使用的现代风格主菜单 / 设置 / 全屏 UI 状态机**（奶油底 + 陶土橙，抗锯齿字体）；`shell.cpp`(465) 旧 Minecraft 风格壳，**保留一个版本周期再删**（其 `uigfx` 仅旧壳使用） |
@@ -211,9 +213,10 @@ assets/normalized/    打包与运行期输入（贴图引用保留相对路径�
 - 验证法：拷到**干净空目录**里跑自测（在原工程跑会被 cwd 探测到的 `assets/` 掩盖）。
 - 顶点格式：`ModelVertex{ pos, normal, uv }`；着色器 = 平行光 + 半球环境光。
 - **当前场景资产**：`assets/normalized/models/grassland/`
-  - `ground.obj` + `textures/grass_ground.png`（200m 草地）
+  - `ground.glb` + `textures/grass_ground.png`（200m 草地）
   - `tree_trunk.glb` / `tree_branches.glb` / `tree_leaves.glb`（蓝花楹，GLB 只带几何）
   - `textures/tree_*.png`（512px，树叶带 alpha，由引擎侧覆盖到 GLB）
+  - 同名 `.bta`：AES-256-GCM 落盘密文；发布包只带 `.bta`，游戏运行时内存解密
 - **Kenney 工厂套件自 alpha0.2.6 起不再加载**（资产仍留在磁盘，旧发布包各自带副本）。
   它是 OBJ 直读，不是最终管线形态；`tools/mesh_normalize/` 仍为空占位。
 - `rock_face_02` 自 alpha0.2.3 起**已弃用**（不载入、不摆放），资产仍留在磁盘待清理。
@@ -258,7 +261,7 @@ assets/normalized/    打包与运行期输入（贴图引用保留相对路径�
 
 | 项 | 处理建议 |
 |---|---|
-| alpha0.2.4 / alpha0.2.5 / alpha0.2.6 | ✅ 已提交并打标签（见 `git log`） |
+| alpha0.2.4 / alpha0.2.5 / alpha0.2.6 / alpha0.2.7 | ✅ 已提交并打标签（见 `git log`） |
 | `web/index.html`、`web/versions.txt`、`tools/web/`、`tools/launcher/`、`tools/packager/` | ✅ 已提交（2026-11-29） |
 | `web/downloads/`、`web/.build/` | 生成物，已加入 `.gitignore`，不入库；用脚本重新生成 |
 | `web/assets/` | 页面截图，随页面入库 |
@@ -297,6 +300,8 @@ git check-attr -a assets/normalized/models/rock_face_02/rock_face_02.bin   # 应
 | 11 | 渲染合批 / 60 帧 / 去控制台 | ✅ **已完成**（alpha0.2.5）：191 实例→1 次静态合批、贴图按路径共享、高精度 60fps 调度、Windows 子系统不再弹 cmd |
 | 12 | 启动器 / 加密分发 | ✅ **已完成**（alpha0.2.6）：启动器选版本、WinHTTP 下载 `.btpkg`、AES-256-GCM + SHA-256 校验；启动器 ZIP 含 7 个 DLL |
 | 13 | 草地 + 蓝花楹场景 | ✅ **已完成**（alpha0.2.6）：工厂套件不再加载，场景 4 模型 / 126956 三角 / 5 碰撞盒 |
+| 14 | 资源落盘加密 | ✅ **已完成**（alpha0.2.7）：模型/贴图为 `.bta`（AES-256-GCM），运行时内存解密；发布包只带 `.bta` |
+| 15 | EXE / DLL 加密 | **未做**。Windows 加载器需要明文 PE；需要自写壳/内存加载器，风险高，当前只加密资源 |
 
 ---
 
@@ -328,7 +333,8 @@ git check-attr -a assets/normalized/models/rock_face_02/rock_face_02.bin   # 应
 - ❌ 不要单方面改 `.btpkg` 格式或密钥派生：`tools/packager/make_btpkg.py` 与
   `tools/launcher/launcher.cpp` 必须同步改，否则所有玩家包都解不开。
 - ❌ 启动器 ZIP 必须包含 7 个运行期 DLL；启动器安装时靠它们复制到游戏 `bin/`。
-- ❌ 不要给玩家上传明文游戏文件；网站只放启动器 ZIP 与 `.btpkg`。
+- ❌ 不要给玩家上传明文游戏文件；发布包只放 `.bta` 与启动器 ZIP，不能带 `.glb/.png` 明文资源。
+- ❌ 不要单方面改 `.bta` 格式或 `asset_vault` 密钥：必须同步 `tools/packager/encrypt_assets.py`，否则发布资源全部解不开。
 - ❌ 正式包不要关闭垂直同步或 60 帧调度；`--uncapped` 只用于性能测量。
 - ✅ 改完代码**必须跑 `--autotest`**，并对比 §2.3 的健康基线（5 碰撞盒 / 4 敌人 / 4 道具 / 126956 三角）。
 - ✅ 任何改动都要在同一次提交里追加 `docs/开发变更记录.md`（用户 2026-10-18 明确要求）。

@@ -26,4 +26,9 @@ struct ImageData {
 
 bool loadImage(const std::string &path, ImageData &out);
 
+// 从内存解码（用于落盘加密贴图；logicalName 只用于日志）
+bool loadImageFromMemory(const std::string &logicalName,
+                         const std::vector<unsigned char> &data,
+                         ImageData &out);
+
 } // namespace bt

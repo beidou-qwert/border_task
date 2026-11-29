@@ -4,7 +4,9 @@
 #include "game.h"
 #include "../core/log.h"
 #include "../core/paths.h"
+#include "../resource/asset_vault.h"
 #include "../resource/image_loader.h"
+#include "../resource/model_loader.h"
 
 #include <algorithm>
 #include <cmath>
@@ -68,11 +70,12 @@ int Game::addModelAsset(const std::string &relativePath,
         if (m_models[i].name == relativePath) return static_cast<int>(i);
     }
 
-    // 资源根以 EXE 位置为锚点解析，双击运行 / 从 build 目录运行都能找到
-    const std::string fullPath = paths::resolveAsset(relativePath);
+    // 资源以 .bta 落盘，只有这里在内存里解密；没有 .bta 时回退明文（开发模式）
+    std::vector<unsigned char> bytes;
+    if (!vault::read(relativePath, bytes)) return -1;
 
     Model model;
-    if (!loadModel(fullPath, model)) return -1;
+    if (!loadModelFromMemory(relativePath, bytes, model)) return -1;
 
     ModelAsset asset;
     asset.name = relativePath;
@@ -90,12 +93,10 @@ int Game::addModelAsset(const std::string &relativePath,
         return -1;
     }
 
-    // 贴图：树 GLB 不带贴图，由 textureOverride 指定；草/地面走模型自带 MTL
+    // 贴图：树 GLB 不带贴图，由 textureOverride 指定；地面也由引擎侧指定草地贴图
     if (!textureOverride.empty()) {
-        asset.texture = acquireTexture(paths::resolveAsset(textureOverride));
+        asset.texture = acquireTexture(textureOverride);
         asset.tint = Vec3(1.0f, 1.0f, 1.0f);
-    } else if (!model.diffuseTexture.empty()) {
-        asset.texture = acquireTexture(model.diffuseTexture);
     }
     if (asset.texture < 0) {
         asset.tint = Vec3(1.0f, 1.0f, 1.0f);   // 兜底贴图自带明暗，不再叠材质底色
@@ -112,26 +113,32 @@ int Game::addModelAsset(const std::string &relativePath,
 // ---------------------------------------------------------------------------
 //  贴图共享：同一路径只解码/上传一次
 // ---------------------------------------------------------------------------
-int Game::acquireTexture(const std::string &fullPath) {
-    auto it = m_textureCache.find(fullPath);
+int Game::acquireTexture(const std::string &logicalPath) {
+    auto it = m_textureCache.find(logicalPath);
     if (it != m_textureCache.end()) return it->second;
 
+    std::vector<unsigned char> bytes;
+    if (!vault::read(logicalPath, bytes)) {
+        BT_WARN("texture read failed, using fallback: %s", logicalPath.c_str());
+        return -1;
+    }
+
     ImageData img;
-    if (!loadImage(fullPath, img)) {
-        BT_WARN("texture load failed, using fallback: %s", fullPath.c_str());
+    if (!loadImageFromMemory(logicalPath, bytes, img)) {
+        BT_WARN("texture load failed, using fallback: %s", logicalPath.c_str());
         return -1;
     }
 
     Texture2D tex;
     if (!tex.create(img.rgba.data(), img.width, img.height, true, true)) {
-        BT_WARN("texture upload failed, using fallback: %s", fullPath.c_str());
+        BT_WARN("texture upload failed, using fallback: %s", logicalPath.c_str());
         return -1;
     }
 
     const int index = static_cast<int>(m_textures.size());
     m_textures.push_back(std::move(tex));
-    m_textureCache[fullPath] = index;
-    BT_INFO("texture shared: %s (%dx%d, slot %d)", fullPath.c_str(), img.width, img.height, index);
+    m_textureCache[logicalPath] = index;
+    BT_INFO("texture shared: %s (%dx%d, slot %d)", logicalPath.c_str(), img.width, img.height, index);
     return index;
 }
 
@@ -200,7 +207,7 @@ bool Game::loadProps() {
     const std::string dir = "normalized/models/grassland/";
     const std::string tex = dir + "textures/";
 
-    const int ground   = addModelAsset(dir + "ground.obj");
+    const int ground   = addModelAsset(dir + "ground.glb", tex + "grass_ground.png");
     // 树的 GLB 不带贴图（导出时剥离了 4K 材质），这里按部件指定 512px 贴图
     const int trunk    = addModelAsset(dir + "tree_trunk.glb",    tex + "tree_trunk.png",    false);
     const int branches = addModelAsset(dir + "tree_branches.glb", tex + "tree_branches.png", false);
