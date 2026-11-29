@@ -469,31 +469,36 @@ void installThread(Version v, std::wstring target) {
 
 void updateSummary() {
     const int sel = (int)SendMessageW(g_list, LB_GETCURSEL, 0, 0);
-    if (sel < 0 || sel >= (int)g_versions.size()) {
-        SetWindowTextW(g_summary, L"请选择一个版本。");
-        return;
+    Version v;
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        if (sel < 0 || sel >= (int)g_versions.size()) {
+            SetWindowTextW(g_summary, L"请选择一个版本。");
+            return;
+        }
+        v = g_versions[sel];
     }
-    std::lock_guard<std::mutex> lock(g_mutex);
-    const Version &v = g_versions[sel];
     wchar_t buf[512];
-    wsprintfW(buf, L"%s    %s    %.2f MB\r\n%s", v.name.c_str(), v.date.c_str(),
-              v.size / 1024.0 / 1024.0, v.summary.c_str());
+    swprintf(buf, 512, L"%ls    %ls    %.2f MB\r\n%ls", v.name.c_str(), v.date.c_str(),
+             v.size / 1024.0 / 1024.0, v.summary.c_str());
     SetWindowTextW(g_summary, buf);
 }
 
 void populateVersions(bool httpFallback) {
     SendMessageW(g_list, LB_RESETCONTENT, 0, 0);
+    std::vector<Version> versions;
     {
         std::lock_guard<std::mutex> lock(g_mutex);
-        for (const Version &v : g_versions) {
-            wchar_t line[256];
-            wsprintfW(line, L"%s    %s    %.2f MB", v.name.c_str(), v.date.c_str(),
-                      v.size / 1024.0 / 1024.0);
-            SendMessageW(g_list, LB_ADDSTRING, 0, (LPARAM)line);
-        }
-        if (!g_versions.empty()) {
-            SendMessageW(g_list, LB_SETCURSEL, (WPARAM)g_versions.size() - 1, 0);
-        }
+        versions = g_versions;
+    }
+    for (const Version &v : versions) {
+        wchar_t line[256];
+        swprintf(line, 256, L"%ls    %ls    %.2f MB", v.name.c_str(), v.date.c_str(),
+                 v.size / 1024.0 / 1024.0);
+        SendMessageW(g_list, LB_ADDSTRING, 0, (LPARAM)line);
+    }
+    if (!versions.empty()) {
+        SendMessageW(g_list, LB_SETCURSEL, (WPARAM)versions.size() - 1, 0);
     }
     EnableWindow(g_list, TRUE);
     EnableWindow(g_install, TRUE);
