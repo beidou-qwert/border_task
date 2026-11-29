@@ -103,6 +103,12 @@
     if (!Array.isArray(rows) || rows.length === 0) return;
     const latest = rows[0].version;
 
+    const versionLabel = latest.replace(/^alpha/, "");
+    const currentVersion = document.querySelector("#current-version");
+    const shotVersion = document.querySelector("#shot-version");
+    if (currentVersion) currentVersion.textContent = versionLabel;
+    if (shotVersion) shotVersion.textContent = versionLabel;
+
     list.innerHTML = rows.map((row) => {
       const copy = COPY[row.version] || {};
       const isCurrent = row.version === latest;
