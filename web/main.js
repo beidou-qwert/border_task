@@ -1,11 +1,13 @@
 /* ==========================================================================
    BORDER TASK — 下载页交互
    - 从 versions.txt 读取版本，失败时使用内置数据
-   - 版本简介、滚动进入、顶栏状态
+   - 版本卡片、右侧筛选、滚动进入、顶栏状态
    ========================================================================== */
 
 (() => {
   "use strict";
+
+  let activeFilter = "all";
 
   const FALLBACK = [
     {
@@ -58,6 +60,8 @@
   };
 
   const list = document.querySelector("#version-list");
+  const filterList = document.querySelector("#version-filter");
+  const versionCount = document.querySelector("#version-count");
   const header = document.querySelector(".site-header");
 
   if (!list) return;
@@ -99,15 +103,44 @@
     return rows.sort((a, b) => versionWeight(b.version) - versionWeight(a.version));
   };
 
+  const renderFilters = (rows) => {
+    if (!filterList) return;
+    const chips = [
+      `<button class="filter-chip${activeFilter === "all" ? " is-active" : ""}" type="button" data-filter="all">全部版本</button>`,
+      ...rows.map((row) => (
+        `<button class="filter-chip${activeFilter === row.version ? " is-active" : ""}" type="button" data-filter="${escapeHtml(row.version)}">${escapeHtml(row.version)}</button>`
+      )),
+    ];
+    filterList.innerHTML = chips.join("");
+    applyFilter(activeFilter);
+  };
+
+  const applyFilter = (value) => {
+    activeFilter = value || "all";
+    const cards = Array.from(list.querySelectorAll(".version-card"));
+    let visible = 0;
+
+    for (const card of cards) {
+      const show = activeFilter === "all" || card.dataset.version === activeFilter;
+      card.classList.toggle("is-hidden", !show);
+      if (show) visible += 1;
+    }
+
+    if (filterList) {
+      for (const chip of filterList.querySelectorAll(".filter-chip")) {
+        chip.classList.toggle("is-active", chip.dataset.filter === activeFilter);
+      }
+    }
+    if (versionCount) versionCount.textContent = `${visible} 个版本`;
+  };
+
   const render = (rows) => {
     if (!Array.isArray(rows) || rows.length === 0) return;
     const latest = rows[0].version;
 
     const versionLabel = latest.replace(/^alpha/, "");
     const currentVersion = document.querySelector("#current-version");
-    const shotVersion = document.querySelector("#shot-version");
     if (currentVersion) currentVersion.textContent = versionLabel;
-    if (shotVersion) shotVersion.textContent = versionLabel;
 
     list.innerHTML = rows.map((row) => {
       const copy = COPY[row.version] || {};
@@ -117,7 +150,7 @@
       const badge = isCurrent ? (copy.badge || "当前版本") : (copy.badge || "可用");
 
       return `
-        <article class="version-card${isCurrent ? " is-current" : ""} reveal" data-version="${escapeHtml(row.version)}">
+        <article class="version-card${isCurrent ? " is-current" : ""}" data-version="${escapeHtml(row.version)}">
           <div class="version-date">${escapeHtml(row.date)}</div>
           <div>
             <div class="version-title-row">
@@ -131,6 +164,7 @@
         </article>`;
     }).join("");
 
+    renderFilters(rows);
     initReveal();
   };
 
@@ -176,8 +210,8 @@
   };
 
   const initHero = () => {
-    const visual = document.querySelector(".hero-visual");
-    if (!visual || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const bg = document.querySelector(".hero-bg");
+    if (!bg || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (!window.matchMedia("(pointer: fine)").matches) return;
 
     let frame = 0;
@@ -186,15 +220,23 @@
 
     const apply = () => {
       frame = 0;
-      visual.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
+      bg.style.transform = `scale(1.015) translate3d(${targetX}px, ${targetY}px, 0)`;
     };
 
     window.addEventListener("pointermove", (event) => {
-      targetX = (event.clientX / window.innerWidth - 0.5) * 10;
-      targetY = (event.clientY / window.innerHeight - 0.5) * 7;
+      targetX = (event.clientX / window.innerWidth - 0.5) * -10;
+      targetY = (event.clientY / window.innerHeight - 0.5) * -6;
       if (!frame) frame = requestAnimationFrame(apply);
     }, { passive: true });
   };
+
+  if (filterList) {
+    filterList.addEventListener("click", (event) => {
+      const chip = event.target.closest("[data-filter]");
+      if (!chip) return;
+      applyFilter(chip.dataset.filter);
+    });
+  }
 
   const year = document.querySelector("#year");
   if (year) year.textContent = String(new Date().getFullYear());

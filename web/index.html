@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#000000">
-  <meta name="description" content="BORDER TASK alpha0.2.7：第一人称开放世界生存沙盒。这里是下载启动器的页面，从启动器里选择版本并安装。">
+  <meta name="theme-color" content="#101014">
+  <meta name="description" content="BORDER TASK alpha0.2.7：第一人称开放世界生存沙盒。这里是启动器下载页，选择版本后由启动器下载并安装。">
   <title>BORDER TASK · 下载</title>
   <link rel="stylesheet" href="style.css">
   <script src="main.js" defer></script>
@@ -13,129 +13,172 @@
   <header class="site-header">
     <a class="brand" href="#top">BORDER TASK<span>.</span></a>
     <nav class="header-nav" aria-label="页面导航">
-      <a href="#about">这是什么</a>
-      <a href="#versions">版本简介</a>
-      <a href="#start">怎么开始</a>
+      <a href="#about">游戏概览</a>
+      <a href="#versions">版本</a>
+      <a href="#start">开始</a>
     </nav>
   </header>
 
   <main id="top">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow">ALPHA <span id="current-version">0.2.7</span> · WINDOWS</p>
-        <h1 id="hero-title">草地很静，<br><em>树影很长。</em></h1>
-        <p class="hero-lead">
-          <strong>BORDER TASK</strong> 是一个第一人称开放世界生存沙盒。
-          现在还是 alpha 训练场：一片开阔草地、一棵蓝花楹，还有 4 个会追着你不放的敌人。
+      <img class="hero-bg" src="assets/alpha0.2.6-grassland.png" alt="" aria-hidden="true">
+      <div class="hero-shade"></div>
+      <div class="hero-content">
+        <div class="hero-tags">
+          <span class="tag tag-blue">FREE ALPHA · <span id="current-version">0.2.7</span></span>
+          <span class="tag">WINDOWS 10 / 11</span>
+          <span class="tag">第一人称沙盒</span>
+        </div>
+
+        <h1 id="hero-title"><span>BORDER</span><em>TASK</em></h1>
+        <p class="hero-sub">
+          草地、一棵蓝花楹，和 4 个会追着你不放的敌人。
+          这是 BORDER TASK 的 alpha 训练场，也是开放世界生存沙盒的第一块地基。
         </p>
-        <p class="hero-lead">
-          这个网页是下载入口：先下载启动器，再从启动器里选择版本、安装。
-          游戏本体不在这里直接下载，也不需要你手动找文件。
+        <p class="hero-desc">
+          这个网页是下载入口，不是游戏本体。先下载启动器，再从启动器里选择版本、下载安装包，
+          启动器会完成校验和安装。第一次来，按下面“三步开始”走即可。
         </p>
+
         <div class="hero-actions">
-          <a class="btn-download" href="downloads/BORDER_TASK-Launcher.zip" download>
+          <a class="btn-primary" href="downloads/BORDER_TASK-Launcher.zip" download>
             下载启动器 <span aria-hidden="true">↓</span>
           </a>
-          <div class="download-meta">
-            <b>4.64 MB</b> · Windows 10 / 11<br>
-            解压后运行，不需要安装启动器
-          </div>
+          <a class="hero-link" href="#versions">查看版本</a>
         </div>
-      </div>
-
-      <div class="hero-visual">
-        <div class="shot-card">
-          <span class="shot-badge">alpha <span id="shot-version">0.2.7</span></span>
-          <img src="assets/alpha0.2.6-grassland.png" alt="BORDER TASK 草地与蓝花楹实机画面" width="960" height="540">
-        </div>
-        <div class="shot-caption">
-          <span>实机画面 · 1280 × 720</span>
-          <span>草地 / 蓝花楹</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="about" id="about" aria-labelledby="about-title">
-      <div class="section-head">
-        <div>
-          <p class="kicker">WHAT IS THIS</p>
-          <h2 id="about-title">先搞清楚这是什么</h2>
-        </div>
-        <p>第一次来也没关系。下面三句话说明白：这是什么游戏、这个网页干什么、为什么需要启动器。</p>
-      </div>
-
-      <div class="about-grid">
-        <article class="about-card reveal">
-          <span class="card-index">01 / 游戏</span>
-          <h3>第一人称生存沙盒</h3>
-          <p>
-            <b>BORDER TASK</b> 的长期目标是开放世界生存沙盒：在草原废土上探索、建造、生存。
-            当前 alpha 版本只有一个训练场：草地、一棵树、4 个会追你的敌人，先验证移动、碰撞和画面。
-          </p>
-        </article>
-        <article class="about-card reveal">
-          <span class="card-index">02 / 网页</span>
-          <h3>这个网页是下载入口</h3>
-          <p>
-            这里不是游戏本体，也不直接给你一堆模型文件。
-            页面只负责让你下载<b>启动器</b>；游戏版本、安装包和校验都由启动器完成。
-          </p>
-        </article>
-        <article class="about-card reveal">
-          <span class="card-index">03 / 启动器</span>
-          <h3>为什么还要启动器</h3>
-          <p>
-            启动器会列出可用版本，你选中哪个，它就下载对应的安装包，校验完整性后安装。
-            不用自己找目录、不用手动解压游戏文件，装完直接启动。
-          </p>
-        </article>
-      </div>
-    </section>
-
-    <section class="versions" id="versions" aria-labelledby="versions-title">
-      <div class="section-head">
-        <div>
-          <p class="kicker">CHANGELOG</p>
-          <h2 id="versions-title">版本简介</h2>
-        </div>
-        <p>
-          启动器里可以选择 alpha0.2.4、0.2.5、0.2.6、0.2.7。
-          下面是这几个版本各自的变化。
+        <p class="hero-meta">
+          <b>4.64 MB</b> · 解压后运行 · 无需安装启动器 · 当前版本 alpha0.2.7
         </p>
       </div>
-
-      <div class="version-list" id="version-list">
-        <article class="version-card is-current">
-          <div class="version-date">2026-11-29</div>
-          <div>
-            <div class="version-title-row">
-              <h3>alpha0.2.7</h3>
-              <span class="version-badge">当前版本</span>
-            </div>
-            <h4>资源加密</h4>
-            <p>模型与贴图以密文安装，游戏运行时在内存中解密；安装目录里不再有可以直接打开的模型文件。</p>
-          </div>
-          <div class="version-size">10.57 MB</div>
-        </article>
-      </div>
-
-      <p class="versions-note">
-        安装包由启动器下载并校验；浏览器不直接暴露安装包链接。
-        <a href="downloads/RELEASE_NOTES.txt">查看完整更新说明</a>
-      </p>
     </section>
 
-    <section class="start" id="start" aria-labelledby="start-title">
-      <div class="start-inner">
+    <section class="section overview" id="about" aria-labelledby="about-title">
+      <div class="section-inner">
+        <div class="section-head">
+          <div>
+            <p class="kicker">THE GAME</p>
+            <h2 id="about-title">一个还在 alpha 的开放世界</h2>
+          </div>
+          <p>
+            不卖概念，先把能玩的部分做出来。当前版本只有训练场，但它会逐步长成完整的生存沙盒。
+          </p>
+        </div>
+
+        <div class="overview-grid">
+          <article class="info-card reveal">
+            <div class="info-top">
+              <span class="info-index">01 / 游戏</span>
+              <span class="tag tag-blue">ALPHA</span>
+            </div>
+            <h3>第一人称生存沙盒</h3>
+            <p>
+              <b>BORDER TASK</b> 的目标是开放世界生存：在草原废土上探索、建造、活下去。
+              现在只做了最基础的一层——第一人称移动、跳跃、冲刺、碰撞，以及会追击你的敌人。
+            </p>
+          </article>
+
+          <article class="info-card reveal">
+            <div class="info-top">
+              <span class="info-index">02 / 当前版本</span>
+              <span class="tag tag-blue">0.2.7</span>
+            </div>
+            <h3>草地与蓝花楹</h3>
+            <p>
+              场景换成开阔草地和一棵蓝花楹，工厂模型全部移除。
+              模型与贴图以密文安装，游戏运行时才在内存里解密；画面稳定 60 帧。
+            </p>
+          </article>
+
+          <article class="info-card reveal">
+            <div class="info-top">
+              <span class="info-index">03 / 这个网页</span>
+              <span class="tag">DOWNLOAD</span>
+            </div>
+            <h3>只负责下载启动器</h3>
+            <p>
+              这里不直接发游戏文件，也不要求你手动找目录。
+              启动器会列出所有可用版本，你选中版本后，它负责下载、校验、安装，装完直接启动。
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section library" id="versions" aria-labelledby="versions-title">
+      <div class="section-inner">
+        <div class="library-layout">
+          <div class="library-main">
+            <div class="library-head">
+              <p class="kicker">VERSIONS</p>
+              <h2 id="versions-title">版本</h2>
+              <p>
+                从 0.2.4 到 0.2.7，每个版本都保留在启动器里。
+                右侧筛选只影响本页列表；启动器里仍然可以选择任意版本。
+              </p>
+            </div>
+
+            <div class="version-list" id="version-list">
+              <article class="version-card is-current" data-version="alpha0.2.7">
+                <div class="version-date">2026-11-29</div>
+                <div>
+                  <div class="version-title-row">
+                    <h3>alpha0.2.7</h3>
+                    <span class="version-badge">当前版本</span>
+                  </div>
+                  <h4>资源加密</h4>
+                  <p>模型与贴图以密文安装，游戏运行时在内存中解密；安装目录里不再有可以直接打开的模型文件。</p>
+                </div>
+                <div class="version-size">10.57 MB</div>
+              </article>
+            </div>
+
+            <p class="library-note">
+              安装包由启动器下载并校验；浏览器不直接暴露安装包链接。
+              <a href="downloads/RELEASE_NOTES.txt">查看完整更新说明</a>
+            </p>
+          </div>
+
+          <aside class="filter-panel" aria-label="版本筛选">
+            <div class="filter-head">
+              <span>筛选</span>
+              <span id="version-count">4 个版本</span>
+            </div>
+
+            <h3>版本</h3>
+            <div class="filter-list" id="version-filter">
+              <button class="filter-chip is-active" type="button" data-filter="all">全部版本</button>
+              <button class="filter-chip" type="button" data-filter="alpha0.2.7">alpha0.2.7</button>
+              <button class="filter-chip" type="button" data-filter="alpha0.2.6">alpha0.2.6</button>
+              <button class="filter-chip" type="button" data-filter="alpha0.2.5">alpha0.2.5</button>
+              <button class="filter-chip" type="button" data-filter="alpha0.2.4">alpha0.2.4</button>
+            </div>
+
+            <div class="filter-meta">
+              <h3>平台</h3>
+              <div class="filter-meta-row"><span>系统</span><b>Windows 10 / 11</b></div>
+              <div class="filter-meta-row"><span>启动器</span><b>4.64 MB</b></div>
+              <div class="filter-meta-row"><span>最新版本</span><b>alpha0.2.7</b></div>
+            </div>
+
+            <p class="filter-note">
+              本页只做展示和下载启动器；版本安装、完整性校验与启动都由启动器完成。
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section start" id="start" aria-labelledby="start-title">
+      <div class="section-inner start-layout">
         <div>
           <p class="kicker">GET STARTED</p>
           <h2 id="start-title">三步开始</h2>
-          <p>不用注册，不用配置环境。按下面三步走，第一次玩也能装好。</p>
+          <p>不用注册，不用配置环境。下载启动器，选一个版本，装完就能进训练场。</p>
         </div>
         <ol class="steps">
-          <li><span><b>下载启动器 ZIP</b><br>点页面上的“下载启动器”，把 ZIP 解压到任意文件夹。</span></li>
-          <li><span><b>运行启动器</b><br>双击 <code>BORDER_TASK-Launcher.exe</code>，不要只把 EXE 单独拖出来；同目录的 DLL 是运行组件。</span></li>
-          <li><span><b>选版本并安装</b><br>在列表里选 <code>alpha0.2.7</code>，点“下载并安装”，完成后点“启动游戏”。</span></li>
+          <li><span><b>下载启动器 ZIP</b>点页面上的“下载启动器”，把 ZIP 解压到任意文件夹。</span></li>
+          <li><span><b>运行启动器</b>双击 <code>BORDER_TASK-Launcher.exe</code>；不要只把 EXE 单独拖出来，同目录的 DLL 是运行组件。</span></li>
+          <li><span><b>选版本并安装</b>在列表里选 <code>alpha0.2.7</code>，点“下载并安装”，完成后点“启动游戏”。</span></li>
         </ol>
       </div>
     </section>
