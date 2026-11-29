@@ -1,8 +1,7 @@
 // ============================================================================
 //  world.h — 场地边界 / 出生点
-//  alpha0.2.3 起：本文件只定义「四周外墙碰撞 + 出生点」，
-//  场景视觉（厂房、货箱、机械）由 Game::loadProps() 用 Kenney 工厂套件摆放。
-//  后续阶段改由资源包（自研 .TPK 格式）加载地图数据。
+//  alpha0.2.6 起：场景改为草地 + 蓝花楹，World 仍只保留「四周空气墙 + 出生点」。
+//  视觉由 Game::loadProps() 加载 normalized/models/grassland/ 下的资产。
 // ============================================================================
 #pragma once
 #include <vector>
@@ -33,8 +32,8 @@ private:
     std::vector<StaticBox> m_boxes;
     std::vector<Vec3>      m_enemySpawns;
     Vec3  m_playerSpawn = Vec3(0.0f, 0.0f, 12.0f);
-    float m_groundHalf  = 22.0f;
-    const char *m_name  = "alpha-0.2 factory yard";
+    float m_groundHalf  = 30.0f;
+    const char *m_name  = "alpha-0.2 grassland";
 };
 
 } // namespace bt

@@ -2,9 +2,8 @@
 //  world.cpp — 场地边界与出生点
 //  坐标约定：右手系，Y 轴向上，1 单位 = 1 米；地面为 y = 0 平面。
 //
-//  2026-10-18（alpha0.2.3）：场景视觉改由 Kenney 工厂套件在 Game::loadProps()
-//  里摆放；本文件只保留「四周外墙碰撞 + 出生点」，不再生成灰色的
-//  StaticBox 房子/货箱/高台，避免出现看不见的碰撞体。
+//  alpha0.2.6 起：场景改为草地 + 蓝花楹（Game::loadProps），
+//  本文件只保留「四周空气墙碰撞 + 出生点」，不再生成任何可见几何。
 // ============================================================================
 #include "world.h"
 
@@ -25,7 +24,7 @@ void World::build(PhysicsWorld &physics) {
     m_boxes.clear();
     m_enemySpawns.clear();
 
-    const Vec3 cWall(0.30f, 0.33f, 0.38f);   // 外墙（仅碰撞，不绘制）
+    const Vec3 cWall(0.30f, 0.33f, 0.38f);   // 空气墙（仅碰撞，不绘制）
 
     const float H = 3.0f;      // 外墙高
     const float T = 0.5f;      // 外墙厚

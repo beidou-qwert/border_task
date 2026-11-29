@@ -525,7 +525,7 @@ int main(int argc, char **argv) {
         if (w > 0 && h > 0) {
             const float aspect = static_cast<float>(w) / static_cast<float>(h);
 
-            renderer.beginFrame(w, h, Vec3(0.045f, 0.052f, 0.070f));
+            renderer.beginFrame(w, h, Vec3(0.46f, 0.64f, 0.82f));
             // 主界面底下压着全屏泥土，场景画了也看不见 —— 直接省掉这一帧的几何提交
             if (screen == AppScreen::Playing) {
                 renderer.setCamera(game.camera().viewProjection(aspect));

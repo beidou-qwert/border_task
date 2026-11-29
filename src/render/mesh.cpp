@@ -24,6 +24,7 @@ GLint  g_uLight  = -1;
 GLint  g_uBright = -1;
 GLint  g_uUseTex = -1;
 GLint  g_uTex    = -1;
+GLint  g_uAlphaTest = -1;
 
 GLuint compileShader(GLenum type, const char *src) {
     GLuint sh = gl::CreateShader(type);
@@ -90,13 +91,16 @@ bool ensureShared() {
             "uniform vec3 uLightDir;\n"
             "uniform float uBrightness;\n"
             "uniform int uUseTex;\n"
+            "uniform int uAlphaTest;\n"
             "uniform sampler2D uTex;\n"
             "out vec4 fragColor;\n"
             "void main() {\n"
             "    vec3 n = normalize(vNormal);\n"
             "    float ndl = max(dot(n, uLightDir), 0.0);\n"
-            "    vec3 base = uTint;\n"
-            "    if (uUseTex != 0) base = base * texture(uTex, vUV).rgb;\n"
+            "    vec4 tex = vec4(1.0);\n"
+            "    if (uUseTex != 0) tex = texture(uTex, vUV);\n"
+            "    if (uAlphaTest != 0 && tex.a < 0.35) discard;\n"
+            "    vec3 base = uTint * tex.rgb;\n"
             "    float sky = 0.5 + 0.5 * n.y;\n"
             "    vec3 col = base * (0.28 * sky + 0.85 * ndl);\n"
             "    fragColor = vec4(col * uBrightness, 1.0);\n"
@@ -125,12 +129,15 @@ bool ensureShared() {
             "uniform vec3 uLightDir;\n"
             "uniform float uBrightness;\n"
             "uniform int uUseTex;\n"
+            "uniform int uAlphaTest;\n"
             "uniform sampler2D uTex;\n"
             "void main() {\n"
             "    vec3 n = normalize(vNormal);\n"
             "    float ndl = max(dot(n, uLightDir), 0.0);\n"
-            "    vec3 base = uTint;\n"
-            "    if (uUseTex != 0) base = base * texture2D(uTex, vUV).rgb;\n"
+            "    vec4 tex = vec4(1.0);\n"
+            "    if (uUseTex != 0) tex = texture2D(uTex, vUV);\n"
+            "    if (uAlphaTest != 0 && tex.a < 0.35) discard;\n"
+            "    vec3 base = uTint * tex.rgb;\n"
             "    float sky = 0.5 + 0.5 * n.y;\n"
             "    vec3 col = base * (0.28 * sky + 0.85 * ndl);\n"
             "    gl_FragColor = vec4(col * uBrightness, 1.0);\n"
@@ -173,6 +180,7 @@ bool ensureShared() {
     g_uBright = gl::GetUniformLocation(g_program, "uBrightness");
     g_uUseTex = gl::GetUniformLocation(g_program, "uUseTex");
     g_uTex    = gl::GetUniformLocation(g_program, "uTex");
+    g_uAlphaTest = gl::GetUniformLocation(g_program, "uAlphaTest");
 
     BT_INFO("mesh shader ready (GLSL %d)", glsl);
     return true;
@@ -231,7 +239,8 @@ bool Mesh::upload(const std::vector<ModelVertex> &vertices,
 }
 
 void Mesh::draw(const Mat4 &viewProj, const Mat4 &model, const Texture2D *diffuse,
-                const Vec3 &tint, float brightness, const Vec3 &lightDir) const {
+                const Vec3 &tint, float brightness, const Vec3 &lightDir,
+                bool alphaTest) const {
     if (!valid() || !g_program) return;
 
     glEnable(GL_DEPTH_TEST);
@@ -244,6 +253,7 @@ void Mesh::draw(const Mat4 &viewProj, const Mat4 &model, const Texture2D *diffus
     if (g_uTint   >= 0) gl::Uniform3f(g_uTint, tint.x, tint.y, tint.z);
     if (g_uLight  >= 0) gl::Uniform3f(g_uLight, lightDir.x, lightDir.y, lightDir.z);
     if (g_uBright >= 0) gl::Uniform1f(g_uBright, brightness);
+    if (g_uAlphaTest >= 0) gl::Uniform1i(g_uAlphaTest, alphaTest ? 1 : 0);
 
     const bool useTex = (diffuse && diffuse->valid());
     if (g_uUseTex >= 0) gl::Uniform1i(g_uUseTex, useTex ? 1 : 0);
@@ -270,7 +280,7 @@ void Mesh::destroy() {
 
 void Mesh::shutdownShared() {
     if (g_program) { gl::DeleteProgram(g_program); g_program = 0; }
-    g_uVP = g_uModel = g_uTint = g_uLight = g_uBright = g_uUseTex = g_uTex = -1;
+    g_uVP = g_uModel = g_uTint = g_uLight = g_uBright = g_uUseTex = g_uTex = g_uAlphaTest = -1;
 }
 
 } // namespace bt

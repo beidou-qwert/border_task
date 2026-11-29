@@ -45,7 +45,8 @@ public:
     void destroy();
 
     void draw(const Mat4 &viewProj, const Mat4 &model, const Texture2D *diffuse,
-              const Vec3 &tint, float brightness, const Vec3 &lightDir) const;
+              const Vec3 &tint, float brightness, const Vec3 &lightDir,
+              bool alphaTest = false) const;
 
     bool valid()         const { return m_vao != 0 && m_indexCount > 0; }
     int  indexCount()    const { return m_indexCount; }

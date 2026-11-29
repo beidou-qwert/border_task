@@ -27,6 +27,7 @@ struct ModelAsset {
     int         texture = -1;       // m_textures 下标；-1 = 用程序化兜底贴图
     int         triangles = 0;
     Vec3        tint = Vec3(1.0f, 1.0f, 1.0f);
+    bool        alphaTest = false;  // 树叶/草叶：alpha < 0.35 的像素丢弃
     std::string name;
 
     // 模型局部包围盒（未摆放前的原始范围），摆放时据此推出世界空间碰撞盒
@@ -46,6 +47,7 @@ struct StaticBatch {
     Mesh mesh;
     int  texture = -1;
     Vec3 tint = Vec3(1.0f, 1.0f, 1.0f);
+    bool alphaTest = false;
     int  triangles = 0;
 };
 
@@ -82,16 +84,20 @@ public:
     GameStats stats() const;
 
 private:
-    // 场景装配：把 Kenney 工厂套件摆成一座可进入的厂房，并移除旧的石头道具
+    // 场景装配：草地 + 树（工厂套件自 alpha0.2.6 起彻底不再加载）
     bool loadProps();
 
     // 载入一个模型资产（同一路径只载入一次），返回 m_models 下标；失败返回 -1
-    int addModelAsset(const std::string &relativePath);
+    // textureOverride 非空时覆盖模型自带贴图（树 GLB 只带几何，贴图在引擎侧指定）
+    int addModelAsset(const std::string &relativePath,
+                      const std::string &textureOverride = std::string(),
+                      bool alphaTest = false);
 
     // 摆放一次模型：feet 为「底面中心」，scale 为等比/非等比缩放；
     // solid = true 时按变换后的包围盒自动注册碰撞盒（地板/屋顶/装饰件务必传 false）
+    // alignFeet = false 时不按包围盒底部对齐（树的多个部件要共享同一个根变换）
     int placeProp(int assetIndex, const Vec3 &feet, float yawDeg,
-                  const Vec3 &scale, bool solid);
+                  const Vec3 &scale, bool solid, bool alignFeet = true);
 
     // 贴图按路径共享：16 个工厂模块共用一张 colormap.png，只解码/上传一次
     int  acquireTexture(const std::string &fullPath);

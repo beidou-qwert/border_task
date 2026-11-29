@@ -1,0 +1,56 @@
+alpha0.2.6
+2026-11-29
+
+版本信息
+• 核心版本：alpha0.2（联机兼容判定唯一依据：同核心可联机，跨核心拒绝）
+• 版本类型：增量（仅含相对核心变化的文件）
+• 构建时间：2026-11-29 16:37:41
+• 编译器：g++ (MSYS2 UCRT64)
+• 目标平台：Windows x64
+• 运行期依赖：随包分发 7 个 DLL 到 bin/（libassimp-6.dll、libbz2-1.dll、libgcc_s_seh-1.dll、libminizip-1.dll、libstdc++-6.dll、libwinpthread-1.dll、zlib1.dll）；玩家无需自行安装运行库
+
+目录结构
+• installer/  玩家向：install.exe + RELEASE_NOTES.txt + payload/
+• source/     技术向：src/ + docs/ + build.bat + VERSION/TECHNICAL_NOTES/MANIFEST
+• payload/    安装程序写入核心的文件树（目录结构 = 核心内的结构）
+
+文件变更
+• 相对核心 alpha0.2 发生变化的文件，安装后覆盖到核心：
+•   source/assets/normalized/models/grassland/grass_clump.mtl       65 B   crc32=925C4D65
+•   source/assets/normalized/models/grassland/grass_clump.obj    54428 B   crc32=B9DAAD87
+•   source/assets/normalized/models/grassland/ground.mtl       59 B   crc32=AEAE0891
+•   source/assets/normalized/models/grassland/ground.obj      178 B   crc32=384FCD0C
+•   source/assets/normalized/models/grassland/textures/grass_blades.png    75458 B   crc32=BA8DC065
+•   source/assets/normalized/models/grassland/textures/grass_ground.png   327056 B   crc32=CAEBAF79
+•   source/assets/normalized/models/grassland/textures/tree_branches.png   430496 B   crc32=8752A211
+•   source/assets/normalized/models/grassland/textures/tree_leaves.png   348606 B   crc32=70AC1B65
+•   source/assets/normalized/models/grassland/textures/tree_trunk.png   493803 B   crc32=6929D70F
+•   source/assets/normalized/models/grassland/tree_branches.glb  5228096 B   crc32=24818D67
+•   source/assets/normalized/models/grassland/tree_leaves.glb  3722192 B   crc32=BADFB178
+•   source/assets/normalized/models/grassland/tree_trunk.glb   180936 B   crc32=D2327ECF
+•   source/build/border_task.exe              922945 B   crc32=A8B9D129
+•   source/docs/开发变更记录.md                      21663 B   crc32=3A745E3F
+•   source/src/core/main.cpp                   24900 B   crc32=62B25954
+•   source/src/core/version.h                   3268 B   crc32=B8B1CDE5
+•   source/src/game/game.cpp                   18261 B   crc32=CF761C06
+•   source/src/game/game.h                      4487 B   crc32=2648C50B
+•   source/src/game/world.cpp                   1888 B   crc32=DA64C447
+•   source/src/game/world.h                     1281 B   crc32=6488867D
+•   source/src/render/mesh.cpp                 10401 B   crc32=9104F48F
+•   source/src/render/mesh.h                    2500 B   crc32=56B5A540
+•   source/src/resource/model_loader.cpp        8048 B   crc32=9EBE5391
+• 安装载荷（payload）合计 30 个文件
+• installer/install.exe  945625 B   crc32=36219127
+
+校验信息
+• installer/payload/bin/border_task.exe
+    size   = 922945 bytes
+    crc32  = A8B9D129
+    sha256 = db88a60b41c414ab1e2141d93cad9c957b03edf1a81d82b8a44a293607586434
+• 全部文件的大小与 CRC32 见 source/MANIFEST.txt
+
+运行 / 安装方式
+• 本版本是增量，先安装到核心再运行
+• 玩家：双击 installer\install.exe（自动检测本机核心）
+• 开发者：python tools/release/release.py install 0 2 6
+• 安装前自动把被覆盖的原文件备份到版本目录 _backup/，可原样回滚

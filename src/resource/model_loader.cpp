@@ -192,6 +192,10 @@ bool loadModel(const std::string &path, Model &out) {
             BT_INFO("model diffuse map: %s", out.diffuseTexture.c_str());
         else
             BT_WARN("model diffuse map MISSING: %s", out.diffuseTexture.c_str());
+    } else if (out.meshKind == "glb" || out.meshKind == "gltf") {
+        // 树等资产故意导出成「只带几何」的 glTF，贴图由引擎侧覆盖；不算缺素材
+        BT_INFO("model has no diffuse texture (geometry-only %s, texture supplied by caller)",
+                out.meshKind.c_str());
     } else {
         BT_WARN("model has no diffuse texture reference (will use flat tint + lighting)");
     }

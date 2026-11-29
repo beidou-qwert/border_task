@@ -16,11 +16,11 @@
 | ⚠️ 别认错目录 | 项目只在 `D:\border_task`。`D:\game\WorkBuddy\2026-09-06-15-57-23` 里的 `game/` 是 2026-09-13 的化石，别碰 |
 | 技术路线 | **C++17 从零裸写**，Win32 + OpenGL 3.3 core，**禁用任何商业引擎** |
 | 工具链 | MSYS2 **UCRT64** `g++ 16.2.0`，`-std=c++17 -O2 -static`（⚠ `mingw64` 前缀已移除，见 §2.1） |
-| 当前版本 | **alpha0.2.5**（核心版本 **alpha0.2**） |
-| 源码规模 | 47 个 `.cpp/.h`，约 5950 行（2026-11-29 实测） |
-| Git | 分支 `main`，11 个提交，标签 `alpha0.2.2` / `alpha0.2.3` / `alpha0.2.4` / `alpha0.2.5` / `core-alpha0.2` |
-| 最近构建 | `build/border_task.exe`（2026-11-29），自测 `exit=0`，**稳定 60 fps（draws=2）** |
-| 工作区状态 | 🟢 **已入库**：0.2.4 / 0.2.5 + `web/` 分发目录已提交；仅 `unused model/` 未跟踪 |
+| 当前版本 | **alpha0.2.6**（核心版本 **alpha0.2**） |
+| 源码规模 | 47 个 `.cpp/.h`，约 5906 行（2026-11-29 实测） |
+| Git | 分支 `main`，12 个提交，标签 `alpha0.2.2` / `alpha0.2.3` / `alpha0.2.4` / `alpha0.2.5` / `alpha0.2.6` / `core-alpha0.2` |
+| 最近构建 | `build/border_task.exe`（2026-11-29），自测 `exit=0`，**稳定 60 fps（draws=5）** |
+| 工作区状态 | 🟢 **已入库**：0.2.4 / 0.2.5 / 0.2.6 + `web/` 已提交；仅 `unused model/` 未跟踪 |
 
 ---
 
@@ -35,13 +35,13 @@
 - 物理：自写静态 AABB，**过渡实现**，不是最终方案
 - 联机：规划中（房主权威 Listen-Server，客户端零信任），**尚未实现**
 - 脚本 / 加密包（TPK）：规划中，**尚未实现**
-- 场景：alpha0.2.3 起由 Kenney 工厂套件搭出 12m × 8m 厂房（门洞 + 高窗）与场地外墙；
-  旧的纯色盒子房子已移除，`rock_face_02` 石头已弃用
+- 场景：alpha0.2.6 起改为**草地 + 一棵蓝花楹**；厂房、机械、货箱、外墙等工厂模型**彻底不再加载**，
+  工厂资产仍留在磁盘。旧 `rock_face_02` 石头自 alpha0.2.3 起弃用。
 
 **玩法定位（2026-10-18 用户口径，已替代旧的「FPS 搜打撤」）**：
 开放世界草原废土 + 创造/生存双模式 + 游侠/平民/领袖三身份 + 25m 区块与后台事件结算 +
 模块化建筑（完好/发展中/废弃三态）+ NPC 本地 LLM 对话与「阿尔茨海默式」记忆归档（规划 llama.cpp + Qwen2.5-1.5B）。
-实现层当前只做到「第一人称移动 + 4 个追击敌人 + 工厂场景 + 菜单」，上面这些**全部未落地**。
+实现层当前只做到「第一人称移动 + 4 个追击敌人 + 草地/树 + 菜单/启动器」，上面这些**全部未落地**。
 `docs/游戏设计文档.md` 已收录世界观 / 三身份 / 区块 / 建筑，但其中「核心战斗仍是 FPS 搜打撤」的口径
 与 2026-10-18 的「开放世界沙盒」定位**尚未统一**。
 
@@ -114,18 +114,18 @@ cd /d/border_task/build
 ./border_task.exe --autotest 2 --shots 1,2 --shotdir /some/dir --log-file shots.log
 ```
 
-**健康基线**（2026-11-29 构建，alpha0.2.5）：
+**健康基线**（2026-11-29 构建，alpha0.2.6）：
 ```
-version    : alpha0.2.5   (core version: alpha0.2)
+version    : alpha0.2.6   (core version: alpha0.2)
 GL version : 3.3.0
-props ready: 16 model(s), 191 instance(s), 15256 tris total, 24 collision box(es)
-props batched: 1 draw(s), 10370 verts, 15256 tris (from 191 instances)
-world 'alpha-0.2 factory yard' ready: 24 collision box(es), 4 enemies, 191 props (15256 tris)
-fps=60.3  frame_ms avg=16.49 p99=16.65 max=17.22 over17=0  draws=2  tris= 15630 ...
+props ready: 4 model(s), 4 instance(s), 126956 tris total, 5 collision box(es)
+props batched: 4 draw(s), 171698 verts, 126956 tris (from 4 instances)
+world 'alpha-0.2 grassland' ready: 5 collision box(es), 4 enemies, 4 props (126956 tris)
+fps=60.3  frame_ms avg=16.45 p99=17.14 max=17.19 over17=0  draws=5  tris=127148 ...
 bye.
 ```
 **当前启动无 WARN / ERR**。
-- **稳定 60 帧**：240Hz 屏上也不再跑到 240；`draws=2` 是模型合批 + 图元批次。
+- **稳定 60 帧**：240Hz 屏上也不再跑到 240；`draws=5` 是地面 + 树干/树枝/树叶 + 图元批次。
 - `--uncapped` 只用于测原始性能（本机 2000+ fps），**不要**把它当成玩家默认行为。
 - `--uitest` 走主菜单 → 设置页，`ui_quads=270`、`ui_draws=8`；截图写盘会带来一次 ~50ms 抖动，属测试开销。
 
@@ -210,9 +210,12 @@ assets/normalized/    打包与运行期输入（贴图引用保留相对路径�
   剥掉 `normalized` 这一层会导致运行期拼不出路径，**模型静默不加载**。
 - 验证法：拷到**干净空目录**里跑自测（在原工程跑会被 cwd 探测到的 `assets/` 掩盖）。
 - 顶点格式：`ModelVertex{ pos, normal, uv }`；着色器 = 平行光 + 半球环境光。
-- **Kenney 套件目前是 OBJ 直读**（`assets/normalized/models/kenney_factory/*.obj` + 共享
-  `Textures/colormap.png`）。这是临时方案：工程内没有 `assimp` 命令行，
-  `tools/mesh_normalize/` 仍为空占位，无法批量转 glTF。**不要把它当成管线的最终形态。**
+- **当前场景资产**：`assets/normalized/models/grassland/`
+  - `ground.obj` + `textures/grass_ground.png`（200m 草地）
+  - `tree_trunk.glb` / `tree_branches.glb` / `tree_leaves.glb`（蓝花楹，GLB 只带几何）
+  - `textures/tree_*.png`（512px，树叶带 alpha，由引擎侧覆盖到 GLB）
+- **Kenney 工厂套件自 alpha0.2.6 起不再加载**（资产仍留在磁盘，旧发布包各自带副本）。
+  它是 OBJ 直读，不是最终管线形态；`tools/mesh_normalize/` 仍为空占位。
 - `rock_face_02` 自 alpha0.2.3 起**已弃用**（不载入、不摆放），资产仍留在磁盘待清理。
 
 ---
@@ -255,12 +258,12 @@ assets/normalized/    打包与运行期输入（贴图引用保留相对路径�
 
 | 项 | 处理建议 |
 |---|---|
-| alpha0.2.4 / alpha0.2.5 | ✅ 已提交并打标签（`742e604` / 见 `git log`） |
-| `web/index.html`、`tools/web/`、网站规范 | ✅ 已提交（2026-11-29） |
+| alpha0.2.4 / alpha0.2.5 / alpha0.2.6 | ✅ 已提交并打标签（见 `git log`） |
+| `web/index.html`、`web/versions.txt`、`tools/web/`、`tools/launcher/`、`tools/packager/` | ✅ 已提交（2026-11-29） |
 | `web/downloads/`、`web/.build/` | 生成物，已加入 `.gitignore`，不入库；用脚本重新生成 |
-| `web/assets/` | 页面截图（19KB），随页面入库 |
+| `web/assets/` | 页面截图，随页面入库 |
 | `.workbuddy/` | 已加入 `.gitignore`，本地保留、不入库 |
-| `unused model/` | 历史 Grass 素材（约 12MB），未跟踪；是否入库待用户确认 |
+| `unused model/` | 蓝花楹/草地原始素材，含 4K 贴图约 1GB，未跟踪；是否入库待用户确认 |
 
 > `assets/**` 早已入库，不要再按旧清单重复添加。
 
@@ -283,15 +286,17 @@ git check-attr -a assets/normalized/models/rock_face_02/rock_face_02.bin   # 应
 | 0 | 现代风格 UI 接入 | ✅ **已完成**（alpha0.2.4）。`UITest/` 原型已迁入 `src/ui/shell_modern.*`；旧 `shell.*` 保留待删 |
 | 1 | `rock_face_02` 石头模型 | **已弃用**（alpha0.2.3）。不再载入，缺贴图告警随之消失；资产仍留在磁盘，是否删除待用户确认 |
 | 2 | 域名 `furrow.eu.org` | EU.org 账号注册中。**DNS 供应商未定**：ClouDNS 反复建区失败已弃用；HE (`dns.he.net`) 按 IP 拦截（国内需加速器 → 出口变机房 IP → 触发反滥用）已弃用。候选：**DNSPod / 腾讯云**（国内直连 200，需实名） |
-| 3 | 网站 `web/` | ✅ **已创建**（2026-11-29）。`web/index.html` + `web/downloads/`，下载包由 `tools/web/make_web_packages.py` 生成；托管 InfinityFree。规范见 `docs/网站分发规范.md` |
+| 3 | 网站 `web/` | ✅ **已创建**（2026-11-29）。启动器 ZIP + `versions.txt` + 加密 `.btpkg`；生成器 `tools/packager/make_btpkg.py`、`tools/launcher/package_launcher.py`；托管 InfinityFree。规范见 `docs/网站分发规范.md` |
 | 4 | Kenney 工厂套件 434 文件 | **部分接入**：17 个模块进了 `assets/normalized/models/kenney_factory/`（alpha0.2.3） |
-| 5 | TPK 加密资源包 | **未实现**。`tools/packer/` 只有 `.gitkeep`。当前发布是明文 payload |
+| 5 | TPK 加密资源包 | **未实现**。`tools/packer/` 仍为空占位；当前 `.btpkg` 是启动器安装包格式（AES-GCM + zlib），不是 TPK |
 | 6 | 联机 / Lua 脚本 | **未实现**。`src/network/`、`src/script/` 为空目录 |
 | 7 | `.gitignore` / `.gitattributes` 恢复 | ✅ **已完成**（2026-10-18，见 §7） |
 | 8 | 新玩法定位设计稿（开放世界沙盒 + 区块模拟 + NPC LLM 对话） | **部分写入** `docs/游戏设计文档.md`（三身份 / 区块 / 建筑）；与文档内「核心仍是 FPS 搜打撤」的口径**尚未统一** |
 | 9 | NPC 对话系统（llama.cpp + Qwen2.5-1.5B GGUF） | **未实现**。无进程管理、无 `npcs/<id>/identity.md`、无记忆压缩与区块同步逻辑 |
 | 10 | Kenney 套件归一化 | **临时直读 OBJ**。`tools/mesh_normalize/` 仍为空，批量转 glTF 待做 |
 | 11 | 渲染合批 / 60 帧 / 去控制台 | ✅ **已完成**（alpha0.2.5）：191 实例→1 次静态合批、贴图按路径共享、高精度 60fps 调度、Windows 子系统不再弹 cmd |
+| 12 | 启动器 / 加密分发 | ✅ **已完成**（alpha0.2.6）：启动器选版本、WinHTTP 下载 `.btpkg`、AES-256-GCM + SHA-256 校验；启动器 ZIP 含 7 个 DLL |
+| 13 | 草地 + 蓝花楹场景 | ✅ **已完成**（alpha0.2.6）：工厂套件不再加载，场景 4 模型 / 126956 三角 / 5 碰撞盒 |
 
 ---
 
@@ -304,7 +309,7 @@ git check-attr -a assets/normalized/models/rock_face_02/rock_face_02.bin   # 应
 | `docs/版本发布规范.md` | 版本号规则、发布目录结构 |
 | `docs/Git操作指南.md` | 分区、提交信息前缀、标签、发版全流程、后悔药 |
 | `docs/网站与分发规划.md` | 域名 / DNS / 托管四层规划，含 EU.org 填表卡与踩坑记录 |
-| `docs/网站分发规范.md` | **网站与下载包的唯一执行规范**：`web/` 目录、两个 ZIP、生成脚本、InfinityFree 上传约束 |
+| `docs/网站分发规范.md` | **网站与下载包的唯一执行规范**：启动器 ZIP、`.btpkg` 格式、`versions.txt`、InfinityFree 上传约束 |
 | `docs/开发变更记录.md` | **每次改动必须追加**：目标、文件级明细、验证结果、遗留项 |
 | `engine/`（14 篇） | **引擎内部资料**：架构总览、7 个子系统、编码规范、12 条 ADR、构建工具链、术语表。**不放代码源文件，也不进发布包** |
 
@@ -320,7 +325,11 @@ git check-attr -a assets/normalized/models/rock_face_02/rock_face_02.bin   # 应
 - ❌ 不要提交二进制（EXE / DLL / `.bin` / 4K 贴图），也不要删除 `assets/source/`。
 - ❌ 不要破坏 `Game::buildStaticBatches()` 的静态前提：敌人、可动道具等动态物体必须继续走图元路径，
   不能塞进静态合批。
+- ❌ 不要单方面改 `.btpkg` 格式或密钥派生：`tools/packager/make_btpkg.py` 与
+  `tools/launcher/launcher.cpp` 必须同步改，否则所有玩家包都解不开。
+- ❌ 启动器 ZIP 必须包含 7 个运行期 DLL；启动器安装时靠它们复制到游戏 `bin/`。
+- ❌ 不要给玩家上传明文游戏文件；网站只放启动器 ZIP 与 `.btpkg`。
 - ❌ 正式包不要关闭垂直同步或 60 帧调度；`--uncapped` 只用于性能测量。
-- ✅ 改完代码**必须跑 `--autotest`**，并对比 §2.3 的健康基线（24 碰撞盒 / 4 敌人 / 191 道具 / 15256 三角）。
+- ✅ 改完代码**必须跑 `--autotest`**，并对比 §2.3 的健康基线（5 碰撞盒 / 4 敌人 / 4 道具 / 126956 三角）。
 - ✅ 任何改动都要在同一次提交里追加 `docs/开发变更记录.md`（用户 2026-10-18 明确要求）。
 - ✅ 动版本号就同时更新 `version.h` 并把它放进增量。

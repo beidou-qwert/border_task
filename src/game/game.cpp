@@ -15,9 +15,6 @@ namespace bt {
 
 namespace {
 
-const Vec3 kGroundColor (0.075f, 0.082f, 0.095f);
-const Vec3 kGridColor   (0.150f, 0.165f, 0.190f);
-
 // 敌人配色：按状态区分，方便肉眼确认 AI 确实在跑
 const Vec3 kEnemyIdle   (0.45f, 0.46f, 0.50f);
 const Vec3 kEnemyChase  (0.90f, 0.48f, 0.10f);
@@ -64,7 +61,9 @@ bool Game::init() {
 //  模型资产载入 / 摆放
 //  工厂套件每个 OBJ 都是「1 单位 = 1 米」的模块件，共享一张 colormap.png。
 // ---------------------------------------------------------------------------
-int Game::addModelAsset(const std::string &relativePath) {
+int Game::addModelAsset(const std::string &relativePath,
+                        const std::string &textureOverride,
+                        bool alphaTest) {
     for (size_t i = 0; i < m_models.size(); ++i) {
         if (m_models[i].name == relativePath) return static_cast<int>(i);
     }
@@ -78,6 +77,7 @@ int Game::addModelAsset(const std::string &relativePath) {
     ModelAsset asset;
     asset.name = relativePath;
     asset.tint = model.baseColor;
+    asset.alphaTest = alphaTest;
     asset.localMin = model.boundsMin;
     asset.localMax = model.boundsMax;
     asset.triangles = model.triangleCount();
@@ -90,9 +90,11 @@ int Game::addModelAsset(const std::string &relativePath) {
         return -1;
     }
 
-    // 漫反射贴图：套件共用 Textures/colormap.png。
-    // 按路径缓存，16 个模块只解码、只上传一张纹理（原来会重复 16 次）。
-    if (!model.diffuseTexture.empty()) {
+    // 贴图：树 GLB 不带贴图，由 textureOverride 指定；草/地面走模型自带 MTL
+    if (!textureOverride.empty()) {
+        asset.texture = acquireTexture(paths::resolveAsset(textureOverride));
+        asset.tint = Vec3(1.0f, 1.0f, 1.0f);
+    } else if (!model.diffuseTexture.empty()) {
         asset.texture = acquireTexture(model.diffuseTexture);
     }
     if (asset.texture < 0) {
@@ -139,14 +141,15 @@ bool Game::ensureFallbackTexture() {
 }
 
 int Game::placeProp(int assetIndex, const Vec3 &feet, float yawDeg,
-                    const Vec3 &scale, bool solid) {
+                    const Vec3 &scale, bool solid, bool alignFeet) {
     if (assetIndex < 0 || assetIndex >= static_cast<int>(m_models.size())) return -1;
 
     const ModelAsset &asset = m_models[static_cast<size_t>(assetIndex)];
-    const Mat4 pivot = Mat4::translation(
-        Vec3(-(asset.localMin.x + asset.localMax.x) * 0.5f,
-             -asset.localMin.y,
-             -(asset.localMin.z + asset.localMax.z) * 0.5f));
+    const Mat4 pivot = alignFeet
+        ? Mat4::translation(Vec3(-(asset.localMin.x + asset.localMax.x) * 0.5f,
+                                 -asset.localMin.y,
+                                 -(asset.localMin.z + asset.localMax.z) * 0.5f))
+        : Mat4();
 
     const float kDeg2Rad = 3.14159265358979f / 180.0f;
 
@@ -182,126 +185,54 @@ int Game::placeProp(int assetIndex, const Vec3 &feet, float yawDeg,
 }
 
 // ---------------------------------------------------------------------------
-//  场景装配：Kenney 工厂套件搭出的训练场
+//  场景装配：草地 + 蓝花楹树
 //
-//  布局（Y 轴向上，1 单位 = 1 米）：
-//    · 四周外墙：structure-wall 以 2 米跨度环绕场地，替代原来的灰色方块墙
-//    · 中庭厂房：12m × 8m，南面留 2m 宽门洞，北面开两扇高窗
-//    · 厂房内：机床、传送带、料斗、货箱、屏幕
-//    · 场地外：吊机、传送带、货箱、管道
+//  工厂套件自 alpha0.2.6 起彻底不再加载；原先的厂房/货箱/机械/外墙全部移除。
+//  场景只有：
+//    · 200m × 200m 草地地面（贴图平铺）
+//    · 一棵从 Blender 源模型导出的蓝花楹（trunk / branches / leaves 三个部件）
+//    · 若干草簇（Grass.blend 的三个草对象）
 //
-//  旧的 rock_face_02 石头道具已弃用（不再载入），资产仍保留在磁盘，待资源管线统一清理。
+//  Blender 4.4 的 .blend 无法被 Assimp 6 直接读取（BlenderDNA 版本差异），
+//  所以树先用 bpy 4.4 离线转成 GLB；GLB 只带几何，贴图由引擎侧指定。
 // ---------------------------------------------------------------------------
 bool Game::loadProps() {
-    const std::string dir = "normalized/models/kenney_factory/";
-    auto asset = [&](const char *name) {
-        return addModelAsset(dir + name + ".obj");
-    };
+    const std::string dir = "normalized/models/grassland/";
+    const std::string tex = dir + "textures/";
 
-    const int wall        = asset("structure-wall");
-    const int doorway     = asset("structure-doorway-wide");
-    const int windowWide  = asset("structure-window-wide");
-    const int floorTile   = asset("floor-large");
-    const int roofTile    = asset("top-large");
-    const int crateBig    = asset("box-large");
-    const int crateSmall  = asset("box-small");
-    const int crateLong   = asset("box-long");
-    const int machine     = asset("machine");
-    const int machineFort = asset("machine-fortified");
-    const int conveyor    = asset("conveyor");
-    const int conveyorLong= asset("conveyor-long");
-    const int crane       = asset("crane");
-    const int hopper      = asset("hopper-square");
-    const int screen      = asset("screen-flat");
-    const int pipe        = asset("pipe-large");
+    const int ground   = addModelAsset(dir + "ground.obj");
+    // 树的 GLB 不带贴图（导出时剥离了 4K 材质），这里按部件指定 512px 贴图
+    const int trunk    = addModelAsset(dir + "tree_trunk.glb",    tex + "tree_trunk.png",    false);
+    const int branches = addModelAsset(dir + "tree_branches.glb", tex + "tree_branches.png", false);
+    const int leaves   = addModelAsset(dir + "tree_leaves.glb",   tex + "tree_leaves.png",   true);
 
-    if (wall < 0) {
-        BT_ERR("props: factory kit missing (%sstructure-wall.obj)", dir.c_str());
+    if (ground < 0 || trunk < 0 || branches < 0 || leaves < 0) {
+        BT_ERR("props: grassland assets missing under %s", dir.c_str());
         return false;
     }
 
+    // 地面压暗一点，避免草地贴图在阳光下过曝
+    m_models[static_cast<size_t>(ground)].tint = Vec3(0.62f, 0.68f, 0.55f);
+
     const Vec3 one(1.0f, 1.0f, 1.0f);
-    const Vec3 wide(2.0f, 1.0f, 1.0f);
 
-    // ---------------- 四周外墙 ----------------
-    const float R = m_world.groundHalfSize();
-    for (float x = -R + 1.0f; x <= R - 1.0f; x += 2.0f) {
-        placeProp(wall, Vec3(x, 0.0f,  R), 180.0f, wide, false);
-        placeProp(wall, Vec3(x, 0.0f, -R),   0.0f, wide, false);
-    }
-    for (float z = -R + 1.0f; z <= R - 1.0f; z += 2.0f) {
-        placeProp(wall, Vec3(-R, 0.0f, z),  90.0f, wide, false);
-        placeProp(wall, Vec3( R, 0.0f, z), -90.0f, wide, false);
-    }
+    // 地面：200m 大平面，贴图平铺 40 次
+    placeProp(ground, Vec3(0.0f, 0.0f, 0.0f), 0.0f, one, false);
 
-    // ---------------- 中庭厂房 ----------------
-    const float zSouth = -2.0f;
-    const float zNorth = -10.0f;
-    const float hx     = 6.0f;
+    // 树：三个部件共享同一个根变换，不能各自按包围盒底部对齐
+    const Vec3 treeFeet(0.0f, 0.0f, -4.0f);
+    const Vec3 treeScale(0.5f, 0.5f, 0.5f);
+    placeProp(trunk,    treeFeet, 0.0f, treeScale, false, false);
+    placeProp(branches, treeFeet, 0.0f, treeScale, false, false);
+    placeProp(leaves,   treeFeet, 0.0f, treeScale, false, false);
 
-    // 南墙：中间 2 米门洞；北墙：两扇 2 米高窗
-    for (float x = -5.5f; x <= 5.5f; x += 1.0f) {
-        const bool doorSlot = (x > -1.0f && x < 1.0f);
-        if (doorSlot) continue;
-
-        placeProp(wall, Vec3(x, 0.0f, zSouth), 180.0f, one, false);
-
-        const bool windowSlot = (x > -3.0f && x < -1.0f) || (x > 1.0f && x < 3.0f);
-        if (windowSlot) {
-            if (x < 0.0f) placeProp(windowWide, Vec3(-2.0f, 0.0f, zNorth), 0.0f, one, false);
-            else          placeProp(windowWide, Vec3( 2.0f, 0.0f, zNorth), 0.0f, one, false);
-        } else {
-            placeProp(wall, Vec3(x, 0.0f, zNorth), 0.0f, one, false);
-        }
-    }
-    placeProp(doorway, Vec3(0.0f, 0.0f, zSouth), 180.0f, one, false);
-
-    for (float z = zSouth - 0.5f; z >= zNorth + 0.5f; z -= 1.0f) {
-        placeProp(wall, Vec3(-hx, 0.0f, z),  90.0f, one, false);
-        placeProp(wall, Vec3( hx, 0.0f, z), -90.0f, one, false);
-    }
-
-    // 厂房碰撞：墙体合并成 5 个大盒（南墙中间留门洞），比逐块碰撞稳定
-    m_physics.addBox(Vec3(-3.5f, 1.5f, zSouth), Vec3(2.5f, 1.5f, 1.0f));
-    m_physics.addBox(Vec3( 3.5f, 1.5f, zSouth), Vec3(2.5f, 1.5f, 1.0f));
-    m_physics.addBox(Vec3( 0.0f, 1.5f, zNorth), Vec3(6.0f, 1.5f, 1.0f));
-    m_physics.addBox(Vec3(-hx,   1.5f, -6.0f),  Vec3(1.0f, 1.5f, 4.0f));
-    m_physics.addBox(Vec3( hx,   1.5f, -6.0f),  Vec3(1.0f, 1.5f, 4.0f));
-
-    // 地面与屋顶（零厚度装饰件，不参与碰撞）
-    for (float x = -5.0f; x <= 5.0f; x += 2.0f) {
-        for (float z = -9.0f; z <= -3.0f; z += 2.0f) {
-            placeProp(floorTile, Vec3(x, 0.01f, z), 0.0f, one, false);
-            placeProp(roofTile,  Vec3(x, 3.02f, z), 0.0f, one, false);
-        }
-    }
-
-    // 厂房内部：机床 / 传送带 / 料斗 / 货箱 / 屏幕
-    placeProp(machine,     Vec3(-3.5f, 0.02f, -6.5f),   0.0f, one, true);
-    placeProp(machineFort, Vec3(-3.5f, 0.02f, -8.5f),  90.0f, one, true);
-    // 传送带靠东侧摆，别堵住从大门进来的直线通道
-    placeProp(conveyorLong,Vec3( 1.8f, 0.02f, -6.0f),   0.0f, one, true);
-    placeProp(conveyor,    Vec3( 3.6f, 0.02f, -6.0f),   0.0f, one, true);
-    placeProp(hopper,      Vec3( 4.0f, 0.02f, -4.5f),   0.0f, one, true);
-    placeProp(crateBig,    Vec3( 2.4f, 0.02f, -4.4f),   0.0f, one, true);
-    placeProp(crateBig,    Vec3( 3.3f, 0.02f, -4.4f),   0.0f, one, true);
-    placeProp(crateSmall,  Vec3( 2.4f, 0.57f, -4.4f),   0.0f, one, true);
-    placeProp(screen,      Vec3( 0.0f, 0.02f, -9.3f),   0.0f, one, false);
-    placeProp(pipe,        Vec3(-4.6f, 0.02f, -9.2f),   0.0f, one, false);
-
-    // 场地外：吊机、机床、传送带线、货箱堆
-    placeProp(crane,       Vec3(11.0f, 0.02f,  -5.0f),  30.0f, one, true);
-    placeProp(machine,     Vec3(-15.0f, 0.02f, -9.0f),   0.0f, one, true);
-    placeProp(conveyorLong,Vec3(-11.0f, 0.02f, -2.0f),   0.0f, one, true);
-    placeProp(conveyor,    Vec3(-13.0f, 0.02f, -2.0f),   0.0f, one, true);
-    placeProp(crateBig,    Vec3( 4.0f, 0.02f, 12.0f),    0.0f, one, true);
-    placeProp(crateLong,   Vec3( 5.2f, 0.02f, 12.0f),    0.0f, one, true);
-    placeProp(crateSmall,  Vec3( 4.0f, 0.59f, 12.0f),    0.0f, one, true);
-    placeProp(pipe,        Vec3(13.0f, 0.02f,   2.0f),   0.0f, one, false);
+    // 树干碰撞：树高约 9.6m，只挡树干附近，不挡树冠
+    m_physics.addBox(Vec3(0.0f, 3.0f, -4.0f), Vec3(0.9f, 3.0f, 0.9f));
 
     BT_INFO("props ready: %d model(s), %d instance(s), %d tris total, %d collision box(es)",
             static_cast<int>(m_models.size()), propCount(), propTriangles(),
             m_physics.boxCount());
+    BT_INFO("grassland: textured ground + jacaranda tree");
     return true;
 }
 
@@ -330,6 +261,7 @@ bool Game::buildStaticBatches() {
     struct Group {
         int  texture = -1;
         Vec3 tint = Vec3(1.0f, 1.0f, 1.0f);
+        bool alphaTest = false;
         std::vector<ModelVertex>  verts;
         std::vector<unsigned int> idx;
     };
@@ -349,7 +281,8 @@ bool Game::buildStaticBatches() {
 
         Group *g = nullptr;
         for (Group &candidate : groups) {
-            if (candidate.texture == a.texture && sameTint(candidate.tint, a.tint)) {
+            if (candidate.texture == a.texture && candidate.alphaTest == a.alphaTest &&
+                sameTint(candidate.tint, a.tint)) {
                 g = &candidate;
                 break;
             }
@@ -359,6 +292,7 @@ bool Game::buildStaticBatches() {
             g = &groups.back();
             g->texture = a.texture;
             g->tint = a.tint;
+            g->alphaTest = a.alphaTest;
         }
 
         const unsigned int base = static_cast<unsigned int>(g->verts.size());
@@ -385,6 +319,7 @@ bool Game::buildStaticBatches() {
         StaticBatch batch;
         batch.texture = g.texture;
         batch.tint = g.tint;
+        batch.alphaTest = g.alphaTest;
         batch.triangles = static_cast<int>(g.idx.size() / 3);
 
         if (!batch.mesh.upload(g.verts, g.idx)) {
@@ -475,13 +410,6 @@ GameStats Game::stats() const {
 }
 
 void Game::render(Renderer &renderer) {
-    const float R = m_world.groundHalfSize();
-
-    // ---------------- 地面 + 网格 ----------------
-    renderer.quad(Vec3(-R, 0.0f, -R), Vec3(R, 0.0f, -R),
-                  Vec3( R, 0.0f,  R), Vec3(-R, 0.0f, R), kGroundColor);
-    renderer.grid(R, 1.0f, 0.012f, kGridColor);
-
     // ---------------- 敌人（低多边形人形占位体：腿 / 躯干 / 头）----------------
     for (const Enemy &e : m_enemies) {
         Vec3 color = kEnemyIdle;
@@ -514,7 +442,7 @@ void Game::render(Renderer &renderer) {
                                        ? &m_textures[static_cast<size_t>(b.texture)]
                                        : &m_fallbackTexture;
             b.mesh.draw(renderer.viewProj(), identity, tex, b.tint,
-                        renderer.brightness(), m_lightDir);
+                        renderer.brightness(), m_lightDir, b.alphaTest);
             renderer.addDrawStats(b.triangles);
         }
     } else {
@@ -525,7 +453,7 @@ void Game::render(Renderer &renderer) {
                                        ? &m_textures[static_cast<size_t>(a.texture)]
                                        : &m_fallbackTexture;
             a.mesh.draw(renderer.viewProj(), p.model, tex, a.tint,
-                        renderer.brightness(), m_lightDir);
+                        renderer.brightness(), m_lightDir, a.alphaTest);
             renderer.addDrawStats(a.triangles);
         }
     }

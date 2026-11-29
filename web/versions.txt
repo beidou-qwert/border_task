@@ -1,0 +1,11 @@
+BTPKG-MANIFEST 1
+latest alpha0.2.6
+alpha0.1.0|343984|fa227ea89770f4417505278dcac22dbfd062d7063740b08cb1724f335fbf33ec|downloads/BORDER_TASK-alpha0.1.0.btpkg|2026-09-19|第一个能跑起来的版本：一个小型训练场，能走动、能跳、能冲刺，场上还有 4 个会追着你不放的敌人
+alpha0.1.1|343748|a2af1b2f9a53609adcccf842638c26a3c8aa73d3736f50038981343e15783c10|downloads/BORDER_TASK-alpha0.1.1.btpkg|2026-09-19|小更新：加了一个「回到出生点」的按键，启动时会把操作键位打在屏幕上
+alpha0.2.0|995980|8ec55fa2177fa2211e5981226c8efed6394fe4e891acfed5b6ee6dbdfc714c4f|downloads/BORDER_TASK-alpha0.2.0.btpkg|2026-09-22|主界面来了：启动先进菜单，能调亮度和音量，点哪儿都有清脆的响应
+alpha0.2.1|957928|657c418ecdacb6ee68ea1efb00230f64b5669420a0799b0353805b53d4b725cb|downloads/BORDER_TASK-alpha0.2.1.btpkg|2026-09-26|界面全面换新：全屏泥土背景 + 像素标题 + 石质按钮，一眼就是那个味儿
+alpha0.2.2|995583|0dc0aeec771f483a8e2cb721b50dd8ae99ba507075da9c846bf00b0e8250dff5|downloads/BORDER_TASK-alpha0.2.2.btpkg|2026-10-03|训练场里立起了 3 块大岩石，能挡住去路
+alpha0.2.3|1046835|1a0e21d63522b341e5ae49cb7cd12b7372bc477a937caa0e1b84f68de48df0e3|downloads/BORDER_TASK-alpha0.2.3.btpkg|2026-11-04|训练场变成了一座真正的工厂
+alpha0.2.4|897079|03a8068d3b5befdd2d4b8f99203e2d68e9f9ea7c5bc35abc3a2d816b757f9e93|downloads/BORDER_TASK-alpha0.2.4.btpkg|2026-11-22|界面全面换新
+alpha0.2.5|905811|a21fadcaa81a83e241ca0a54e3b42c45d5eca9905bf1aa8e362cac15721781aa|downloads/BORDER_TASK-alpha0.2.5.btpkg|2026-11-29|启动更干净，帧率更稳：双击不再弹黑窗，场景绘制更省，稳定 60 帧
+alpha0.2.6|6349559|42101f931162292c93dea8d92fe34b69cf421e948b89f42578d5efa256a7cf64|downloads/BORDER_TASK-alpha0.2.6.btpkg|2026-11-29|场景换成草地与蓝花楹，工厂模型彻底弃用
