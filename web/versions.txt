@@ -1,6 +1,0 @@
-BTPKG-MANIFEST 1
-latest alpha0.2.7
-alpha0.2.4|897079|30542de089dde098649112a96414fe524b25fe7f7947ea81db42159185a7a047|downloads/BORDER_TASK-alpha0.2.4.btpkg|2026-11-22|界面全面换新
-alpha0.2.5|905811|601a090481525f0406b0942166021f7b01f61f5e0dbbad086cae18cf1041273f|downloads/BORDER_TASK-alpha0.2.5.btpkg|2026-11-29|启动更干净，帧率更稳：双击不再弹黑窗，场景绘制更省，稳定 60 帧
-alpha0.2.6|6349559|725a1ecdf46823f818aad93d9e43795be6b8e100cf8b8230386c8448cf6416b2|downloads/BORDER_TASK-alpha0.2.6.btpkg|2026-11-29|场景换成草地与蓝花楹，工厂模型彻底弃用
-alpha0.2.7|11087475|c1c8e66c7ccc9bf4ca50bcd9f4de362c99cb4bd0c57f59151b0551804aec0e95|downloads/BORDER_TASK-alpha0.2.7.btpkg|2026-11-29|模型与贴图落盘加密，运行时在内存解密
