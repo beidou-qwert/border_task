@@ -14,7 +14,7 @@ BORDER TASK 是一个从零手写的 Windows 第一人称开放世界生存沙�
 - 4 个会追击玩家的敌人
 - 第一人称移动、跳跃、冲刺、碰撞
 - 主菜单、设置页、60 帧帧率调度
-- 启动器下载与资源落盘加密
+- 启动器下载与安装
 
 ---
 
@@ -28,7 +28,6 @@ BORDER TASK 是一个从零手写的 Windows 第一人称开放世界生存沙�
 | 敌人 AI        | 4 个敌人，发现玩家后追击         |
 | 草地场景       | 200m × 200m 地面 + 蓝花楹        |
 | 静态合批       | 场景模型合批，稳定 60 fps        |
-| 资源加密       | 模型/贴图 `.bta`，运行时内存解密 |
 | 启动器         | 选择版本、下载、校验、安装       |
 | 主菜单 / 设置  | 亮度、音量、退出                 |
 
@@ -68,8 +67,7 @@ BORDER TASK 是一个从零手写的 Windows 第一人称开放世界生存沙�
 | 模型   | Assimp 6（只走 C 接口）    |
 | 贴图   | GDI+                       |
 | 音频   | WinMM 合成音               |
-| 加密   | AES-256-GCM（v1）          |
-| 完整性 | 每文件 SHA-256 + GCM tag   |
+| 完整性 | 每文件 SHA-256 校验        |
 | 构建   | MSYS2 UCRT64 g++           |
 | 脚本   | 无 Lua，C++ + 数据驱动配置 |
 
@@ -104,8 +102,7 @@ g++ -std=c++17 -O2 -static -Wall -Wextra -mwindows \
     src/core/*.cpp src/render/*.cpp src/resource/*.cpp \
     src/physics/*.cpp src/game/*.cpp src/ui/*.cpp \
     -o build/border_task.exe \
-    -lopengl32 -lgdi32 -luser32 -lwinmm -lgdiplus \
-    -lbcrypt -lshlwapi \
+    -lopengl32 -lgdi32 -luser32 -lwinmm -lgdiplus -lshlwapi \
     "C:/msys64/ucrt64/lib/libassimp.dll.a"
 ```
 
@@ -148,26 +145,16 @@ draws=5
 
 ---
 
-## 资源加密
+## 资源
 
-资源以 `.bta` 落盘：
-
-```text
-assets/normalized/models/grassland/*.glb.bta
-assets/normalized/models/grassland/textures/*.png.bta
-```
-
-运行时：
+资源以明文模型 / 贴图形式存放在 `assets/normalized/`，运行时直接读取，不做加解密：
 
 ```text
-读取 .bta
-→ AES-256-GCM 解密
-→ 内存交给 Assimp / GDI+
-→ 不写临时明文文件
+assets/normalized/models/grassland/*.glb
+assets/normalized/models/grassland/textures/*.png
 ```
 
-密钥内置在客户端中。  
-它能阻止普通玩家直接打开模型/贴图，**不是强 DRM**。
+读取后在内存中交给 Assimp / GDI+，不写临时文件。
 
 ---
 
@@ -203,7 +190,7 @@ BORDER_TASK-Launcher.exe
 1. 读取版本清单
 2. 下载对应版本包
 3. 校验完整性
-4. 解密/解压
+4. 解压
 5. 安装到安装目录
 6. 启动 `border_task.exe`
 
@@ -215,20 +202,20 @@ BORDER_TASK-Launcher.exe
 src/
   core/       主循环、配置、音频、路径、版本号、帧率调度
   render/     OpenGL 窗口、渲染器、UI、字体、纹理、网格
-  resource/   Assimp 封装、GDI+ 图片、.bta 解密
+  resource/   Assimp 封装、GDI+ 图片、资源读取
   physics/    静态 AABB（过渡）
   game/       世界、玩家、敌人、场景装配
   ui/         主菜单 / 设置页
 
 assets/
-  normalized/ 运行期资源（模型、贴图、加密 .bta）
+  normalized/ 运行期资源（模型、贴图）
   source/     原始素材
 
 tools/
   release/    发布打包
   installer/  安装程序
   launcher/   启动器
-  packager/   .btpkg / .bta 打包
+  packager/   .btpkg 打包
 
 releases/     版本目录（核心 + 增量）
 docs/         设计、发布、Git、网站规范
@@ -245,7 +232,7 @@ docs/         设计、发布、Git、网站规范
 | `alpha0.2.4`    | 现代风格 UI                   |
 | `alpha0.2.5`    | 稳定 60 帧 / 去掉控制台窗口   |
 | `alpha0.2.6`    | 草地 + 蓝花楹，工厂弃用       |
-| `alpha0.2.7`    | 资源落盘加密                  |
+| `alpha0.2.7`    | 训练场场景完善                |
 | `core-alpha0.2` | 核心版本基线                  |
 
 发布目录：
@@ -262,5 +249,4 @@ releases/alpha/alpha0.2/alpha0.2.7/
 - 物理仍是 AABB，不是 Bullet
 - 没有联机、建造、存档
 - 极老显卡可能达不到 60 fps
-- 资源加密不是 DRM
 - EXE / DLL 仍是明文 PE
