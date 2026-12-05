@@ -10,12 +10,12 @@
 //    1. 从 https://bordertask.infinityfree.io/versions.txt 拉版本清单；
 //    2. 玩家选版本 -> 下载对应的 .btpkg；
 //    3. 校验整包 SHA-256；
-//    4. 逐文件 AES-256-GCM 解密 + SHA-256 校验 + zlib 解压，写入安装目录；
+//    4. 逐文件 SHA-256 校验 + zlib 解压，写入安装目录；
 //    5. 把启动器旁边的 7 个 DLL 复制到 bin/；
 //    6. 可选启动游戏。
 //
 //  .btpkg 格式见 tools/packager/make_btpkg.py。
-//  加密是真实 AES-256-GCM（不是 Base64）；密钥由固定主串 SHA-256 派生。
+//  包内文件仅做 zlib 压缩 + 明文 SHA-256 完整性校验，不做加密。
 // ============================================================================
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -38,7 +38,6 @@
 namespace {
 
 const wchar_t *kDefaultBase = L"https://bordertask.pages.dev/";
-const char    *kMaster = "BORDER TASK|btpkg|2026|launcher|v1";
 
 const wchar_t *kDlls[] = {
     L"libassimp-6.dll", L"libminizip-1.dll", L"zlib1.dll", L"libbz2-1.dll",
@@ -134,51 +133,6 @@ std::string sha256Hex(const unsigned char *data, size_t len) {
 
 std::string sha256Hex(const std::vector<unsigned char> &data) {
     return sha256Hex(data.data(), data.size());
-}
-
-bool gcmDecrypt(const std::vector<unsigned char> &key,
-                const unsigned char *nonce, const unsigned char *aad, size_t aadLen,
-                const unsigned char *cipher, size_t cipherLen,
-                const unsigned char *tag,
-                std::vector<unsigned char> &out) {
-    BCRYPT_ALG_HANDLE alg = nullptr;
-    BCRYPT_KEY_HANDLE keyHandle = nullptr;
-    std::vector<unsigned char> keyObj;
-    DWORD objLen = 0, cb = 0;
-
-    if (BCryptOpenAlgorithmProvider(&alg, BCRYPT_AES_ALGORITHM, nullptr, 0) < 0) return false;
-    if (BCryptSetProperty(alg, BCRYPT_CHAINING_MODE,
-                          reinterpret_cast<PUCHAR>(const_cast<wchar_t *>(BCRYPT_CHAIN_MODE_GCM)),
-                          (ULONG)((wcslen(BCRYPT_CHAIN_MODE_GCM) + 1) * sizeof(wchar_t)), 0) < 0) {
-        BCryptCloseAlgorithmProvider(alg, 0);
-        return false;
-    }
-    BCryptGetProperty(alg, BCRYPT_OBJECT_LENGTH, reinterpret_cast<PUCHAR>(&objLen), sizeof(objLen), &cb, 0);
-    keyObj.resize(objLen);
-    if (BCryptGenerateSymmetricKey(alg, &keyHandle, keyObj.data(), objLen,
-                                   const_cast<PUCHAR>(key.data()), (ULONG)key.size(), 0) < 0) {
-        BCryptCloseAlgorithmProvider(alg, 0);
-        return false;
-    }
-
-    BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO info;
-    BCRYPT_INIT_AUTH_MODE_INFO(info);
-    info.pbNonce = const_cast<PUCHAR>(nonce);
-    info.cbNonce = 12;
-    info.pbAuthData = const_cast<PUCHAR>(aad);
-    info.cbAuthData = (ULONG)aadLen;
-    info.pbTag = const_cast<PUCHAR>(tag);
-    info.cbTag = 16;
-
-    out.resize(cipherLen);
-    ULONG outLen = 0;
-    const NTSTATUS st = BCryptDecrypt(keyHandle, const_cast<PUCHAR>(cipher), (ULONG)cipherLen,
-                                      &info, nullptr, 0, out.data(), (ULONG)out.size(), &outLen, 0);
-    BCryptDestroyKey(keyHandle);
-    BCryptCloseAlgorithmProvider(alg, 0);
-    if (st < 0) return false;
-    out.resize(outLen);
-    return true;
 }
 
 bool httpGet(const std::wstring &url, std::vector<unsigned char> &out, std::wstring &err) {
@@ -313,7 +267,7 @@ void fetchManifestThread() {
     bool fallbackHttp = false;
 
     // InfinityFree 免费主机的 HTTPS 可能返回验证页而不是文件；
-    // 若 HTTPS 拿不到有效清单，自动改用 HTTP（包本身仍是 AES-GCM 加密的）。
+    // 若 HTTPS 拿不到有效清单，自动改用 HTTP 回退。
     if (!ok && g_base.rfind(L"https://", 0) == 0) {
         g_base = L"http://" + g_base.substr(8);
         data.clear();
@@ -438,13 +392,6 @@ bool installPackage(const Version &v, const std::wstring &target, std::wstring &
 
     std::uint32_t count = 0;
     if (!rd32(count) || count == 0 || count > 100000) { err = L"安装包文件表损坏"; return false; }
-    const std::string master = kMaster;
-    const std::string keyHex = sha256Hex(reinterpret_cast<const unsigned char *>(master.data()), master.size());
-    std::vector<unsigned char> key(32);
-    for (int i = 0; i < 32; ++i) {
-        auto hex = [](char c) -> int { return c <= '9' ? c - '0' : c - 'a' + 10; };
-        key[i] = (unsigned char)((hex(keyHex[i * 2]) << 4) | hex(keyHex[i * 2 + 1]));
-    }
 
     for (std::uint32_t i = 0; i < count; ++i) {
         std::uint16_t pathLen = 0;
@@ -457,20 +404,13 @@ bool installPackage(const Version &v, const std::wstring &target, std::wstring &
         if (!rd64(rawSize) || !rd64(compSize) || rawSize > (256ull << 20) || compSize > (256ull << 20)) {
             err = L"安装包文件大小异常"; return false;
         }
-        if (off + 32 + 12 + compSize + 16 > pkg.size()) { err = L"安装包数据截断"; return false; }
+        if (off + 32 + compSize > pkg.size()) { err = L"安装包数据截断"; return false; }
         const unsigned char *sha = pkg.data() + off; off += 32;
-        const unsigned char *nonce = pkg.data() + off; off += 12;
-        const unsigned char *cipher = pkg.data() + off; off += compSize;
-        const unsigned char *tag = pkg.data() + off; off += 16;
+        const unsigned char *compressed = pkg.data() + off; off += compSize;
 
-        std::vector<unsigned char> compressed;
-        if (!gcmDecrypt(key, nonce, reinterpret_cast<const unsigned char *>(pathUtf8.data()),
-                        pathUtf8.size(), cipher, (size_t)compSize, tag, compressed)) {
-            err = L"文件解密失败（密钥或数据损坏）"; return false;
-        }
         std::vector<unsigned char> raw((size_t)rawSize);
         uLongf outLen = (uLongf)raw.size();
-        if (uncompress(raw.data(), &outLen, compressed.data(), (uLong)compressed.size()) != Z_OK || outLen != rawSize) {
+        if (uncompress(raw.data(), &outLen, compressed, (uLong)compSize) != Z_OK || outLen != rawSize) {
             err = L"文件解压失败"; return false;
         }
         std::string calc = sha256Hex(raw);
@@ -704,7 +644,7 @@ bool selftest(const std::wstring &base, const std::wstring &outPath) {
     fwprintf(f, L"OK %zu versions\n", g_versions.size());
     for (const Version &v : g_versions) fwprintf(f, L"%ls %llu %ls\n", v.name.c_str(), v.size, v.url.c_str());
 
-    // 额外验证：下载第一个包、解密、解压到 outPath + ".dir"
+    // 额外验证：下载第一个包、解压到 outPath + ".dir"
     const std::wstring target = outPath + L".dir";
     std::wstring ierr;
     const bool installed = installPackage(g_versions.back(), target, ierr);
