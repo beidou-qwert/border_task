@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # ============================================================================
-#  make_btpkg.py — 生成启动器使用的加密完整包（.btpkg）与版本清单
+#  make_btpkg.py — 生成启动器使用的完整包（.btpkg）与版本清单
 #
 #  包格式（小端）：
 #    char[8]  "BTPKG01\0"
@@ -11,12 +11,11 @@
 #      u64    rawSize
 #      u64    compSize
 #      u8[32] raw SHA-256
-#      u8[12] AES-GCM nonce
-#      bytes  AES-256-GCM(zlib(raw))，末尾 16 字节 GCM tag
+#      bytes  zlib(raw)
 #
 #  说明：
-#    - 每个文件先 zlib 压缩再 AES-256-GCM 加密；AAD = 路径；
-#    - 启动器解密后先校验 SHA-256，再解压写盘；
+#    - 每个文件只做 zlib 压缩 + 明文 SHA-256 完整性校验，不加密；
+#    - 启动器解压后先校验 SHA-256，再写盘；
 #    - 包内不含 7 个运行期 DLL：DLL 随启动器 ZIP 分发，安装时由启动器复制。
 #
 #  用法：
@@ -33,16 +32,11 @@ import struct
 import sys
 import zlib
 
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RELEASES = os.path.join(ROOT, "releases", "alpha")
 WEB = os.path.join(ROOT, "web")
 DOWNLOADS = os.path.join(WEB, "downloads")
 TMP = os.path.join(ROOT, "build", "packager_tmp")
-
-MASTER = b"BORDER TASK|btpkg|2026|launcher|v1"
-KEY = hashlib.sha256(MASTER).digest()
 
 README = """BORDER TASK {ver} 启动器安装版
 
@@ -84,7 +78,7 @@ def collect(v: str, out_dir: str) -> tuple[list[tuple[str, bytes]], str]:
     shutil.rmtree(out_dir, ignore_errors=True)
     os.makedirs(out_dir, exist_ok=True)
 
-    def copy_payload(payload: str, encrypted_assets_only: bool) -> None:
+    def copy_payload(payload: str) -> None:
         # 只要 bin/border_task.exe 与 assets，DLL 由启动器提供
         for sub in ("bin", "assets"):
             src = os.path.join(payload, sub)
@@ -100,21 +94,14 @@ def collect(v: str, out_dir: str) -> tuple[list[tuple[str, bytes]], str]:
                         continue
                     if name.lower() in ("install.log", "thumbs.db", ".ds_store"):
                         continue
-                    rel_asset = "assets/" + ("" if rel == "." else rel.replace("\\", "/") + "/") + name
-                    if encrypted_assets_only and sub == "assets":
-                        # 0.2.7+：发布包只带 .bta 密文，不带任何明文模型/贴图
-                        if not (rel_asset.startswith("assets/normalized/models/grassland/")
-                                and name.endswith(".bta")):
-                            continue
                     shutil.copy2(os.path.join(base, name), os.path.join(dst_dir, name))
 
-    encrypted_only = parse(v) >= (0, 2, 7)
-    copy_payload(os.path.join(core, "installer", "payload"), encrypted_only)
+    copy_payload(os.path.join(core, "installer", "payload"))
     for iz in range(1, z + 1):
         payload = os.path.join(version_dir(f"alpha{x}.{y}.{iz}"), "installer", "payload")
         if not os.path.isdir(payload):
             raise SystemExit(f"increment missing: alpha{x}.{y}.{iz}")
-        copy_payload(payload, encrypted_only)
+        copy_payload(payload)
 
     notes = os.path.join(version_dir(v), "installer", "RELEASE_NOTES.txt")
     if os.path.isfile(notes):
@@ -147,14 +134,11 @@ def pack(files: list[tuple[str, bytes]], out: str) -> tuple[int, str]:
             path = rel.encode("utf-8")
             comp = zlib.compress(raw, 9)
             sha = hashlib.sha256(raw).digest()
-            nonce = os.urandom(12)
-            ct = AESGCM(KEY).encrypt(nonce, comp, path)
             f.write(struct.pack("<H", len(path)))
             f.write(path)
             f.write(struct.pack("<QQ", len(raw), len(comp)))
             f.write(sha)
-            f.write(nonce)
-            f.write(ct)
+            f.write(comp)
     data = open(out, "rb").read()
     return len(data), hashlib.sha256(data).hexdigest()
 
