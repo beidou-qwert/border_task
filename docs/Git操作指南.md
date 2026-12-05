@@ -13,7 +13,7 @@
 |---|---|---|
 | 提交信息正文 | **全中文** | `chore: 建立仓库基线（alpha0.2.2 状态）` |
 | 标签注解 | **全中文** | `训练场摆放 3 块岩石，玩家不能穿过` |
-| 作者名 | 单语 | `BORDER TASK <elxiaochao0204@outlook.com>` |
+| 作者名 | 单语 | `BORDER TASK` |
 | 文档 / 代码注释 | **全中文** | 本文件 |
 
 **唯一的英文例外**，以及它们为什么必须例外：
@@ -35,10 +35,10 @@
 | 项 | 现状 |
 |---|---|
 | Git 版本 | `2.56.0.windows.1`（Git for Windows，装在 `C:\Program Files\Git`，已在系统 PATH） |
-| 仓库位置 | `D:\border_task` |
+| 仓库位置 | 本机工作目录（不记录绝对路径） |
 | 主分支 | `main`，**已有提交历史**（基线提交 `24b040d`，2026-10-07） |
 | 已设配置 | `core.quotepath=false`、`core.longpaths=true`、`init.defaultBranch=main`、`core.editor=code --wait` |
-| 提交身份 | **仓库级**（`--local`）：`BORDER TASK <elxiaochao0204@outlook.com>`。全局身份仍为空，不污染其他项目 |
+| 提交身份 | **仓库级**（`--local`）：`BORDER TASK`。全局身份仍为空，不污染其他项目 |
 | 已有标签 | `alpha0.2.2`、`alpha0.2.3`、`alpha0.2.4`、`alpha0.2.5`、`core-alpha0.2` |
 
 > ℹ️ 本机 VS Code **已于 2026-10 重装成功**：`Code.exe` 回归、`new_Code.exe` 消失、
@@ -65,7 +65,6 @@
 ```bash
 # 身份：只写本仓库，不动全局
 git config --local user.name  "BORDER TASK"
-git config --local user.email "elxiaochao0204@outlook.com"
 
 # 编辑器（VS Code 重装后已可用）
 git config --global core.editor "code --wait"
