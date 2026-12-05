@@ -173,8 +173,7 @@ bool finishScene(const aiScene *scene, const std::string &logicalName, Model &ou
             out.baseColor.x, out.baseColor.y, out.baseColor.z, out.metallic, out.roughness);
     if (!out.diffuseTexture.empty()) {
         const bool havePlain = paths::fileExists(out.diffuseTexture);
-        const bool haveEnc = paths::fileExists(paths::resolveAsset(out.diffuseTexture + ".bta"));
-        if (havePlain || haveEnc)
+        if (havePlain)
             BT_INFO("model diffuse map: %s", out.diffuseTexture.c_str());
         else
             BT_WARN("model diffuse map MISSING: %s", out.diffuseTexture.c_str());

@@ -51,7 +51,7 @@ rem -mwindows + -Wl,-e,mainCRTStartup：改用 Windows 子系统（双击不弹�
 rem 但仍以标准 main() 为入口，命令行自测参数（--autotest/--uitest）照常可用。
 rem 日志在无控制台时可通过 --log-file 落盘。
 g++ -std=c++17 -O2 -static -Wall -Wextra -mwindows -Wl,-e,mainCRTStartup %SRC% -o "%OUT%" ^
-    -lopengl32 -lgdi32 -luser32 -lwinmm -lgdiplus -lbcrypt -lshlwapi ^
+    -lopengl32 -lgdi32 -luser32 -lwinmm -lgdiplus -lshlwapi ^
     "%UCRT64%\lib\libassimp.dll.a"
 if errorlevel 1 (
     echo [build] FAILED ^(border_task^)
